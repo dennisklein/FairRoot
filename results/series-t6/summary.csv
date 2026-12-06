@@ -1,0 +1,3 @@
+label,cpu_ms_per_event,err,fixed_cpu_s,maxrss_mb,vs_first_pct
+vecgeom,10.322,0.21,1.649,338.8,0.0
+flat,10.471,0.343,1.687,338.8,1.4

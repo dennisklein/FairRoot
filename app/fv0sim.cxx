@@ -42,15 +42,23 @@ void G4Terminate();
 #include <SimulationDataFormat/MCEventHeader.h>
 #include <Steer/O2RunSim.h>
 
+#ifdef FLATSIM_FLAT
+#include "FlatFileSink.h"
+#else
 #include <FairRootFileSink.h>
+#endif
 #include <FairSystemInfo.h>
 #include <fairlogger/Logger.h>
 
 #include <TGeoManager.h>
 #include <TStopwatch.h>
+#include <TClass.h>
+#include <TROOT.h>
 #include <TSystem.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <vector>
 #include <string>
 
@@ -138,7 +146,12 @@ int main(int argc, char* argv[])
   run->SetSimSetup([&conf]() { o2::SimSetup::setup(conf.getMCEngine().c_str()); });
 #endif
   run->SetRunId(conf.getTimestamp());
+#ifdef FLATSIM_FLAT
+  // T6: hits and tracks as raw bytes, no ROOT I/O.
+  run->SetSink(new flatsim::FlatFileSink(conf.getOutPrefix() + ".flat"));
+#else
   run->SetSink(new FairRootFileSink((conf.getOutPrefix() + ".root").c_str()));
+#endif
   run->SetName(conf.getMCEngine().c_str());
   run->SetIsMT(conf.getIsMT());
   run->SetMCEventHeader(new o2::dataformats::MCEventHeader());
@@ -175,5 +188,15 @@ int main(int argc, char* argv[])
   o2::SimSetup::shutdown();
 #endif
   delete run;
+
+  // T6 part 2: the classes that ROOT reflection touched in this run. ROOT
+  // makes a TClass object only on first use, so the list shows which
+  // dictionaries the run needs, not which ones the program contains.
+  if (std::getenv("FLATSIM_LIST_CLASSES")) {
+    for (auto obj : *gROOT->GetListOfClasses()) {
+      auto cl = static_cast<TClass*>(obj);
+      std::printf("FLATSIM_CLASS %s dict=%d\n", cl->GetName(), cl->HasDictionary() ? 1 : 0);
+    }
+  }
   return 0;
 }

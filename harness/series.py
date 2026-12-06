@@ -63,7 +63,7 @@ def main():
                 s = seed_list[i]
                 r = one(label, prefix, s, args.events)
                 dump = os.path.join(args.out, label, "physics", f"seed{s}")
-                subprocess.run([f"{prefix}/bin/fv0dump", os.path.join(args.out, label, "work", f"seed{s}.root"), dump],
+                subprocess.run([f"{prefix}/bin/fv0dump", harness.sim_output(os.path.join(args.out, label, "work"), s), dump],
                                env=envs[label], check=True)
                 r["hits_sha1"] = hashlib.sha1(open(dump + ".hits.csv", "rb").read()).hexdigest()[:12]
                 rows[label].append(r)

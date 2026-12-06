@@ -68,13 +68,29 @@ def ks_2samp(a, b):
         d = max(d, abs(i / n - j / m))
     ne = n * m / (n + m)
     lam = (math.sqrt(ne) + 0.12 + 0.11 / math.sqrt(ne)) * d
+    return d, kolmogorov_q(lam)
+
+
+def kolmogorov_q(lam):
+    """Survival function of the Kolmogorov distribution.
+
+    The alternating series converges only for a large lam. For lam < 1.18 the
+    complementary (theta function) form is used; it gives q = 1 for lam = 0,
+    which is the case of two equal samples.
+    """
+    if lam <= 0:
+        return 1.0
+    if lam < 1.18:
+        y = math.exp(-math.pi ** 2 / (8 * lam * lam))
+        cdf = math.sqrt(2 * math.pi) / lam * (y + y ** 9 + y ** 25 + y ** 49)
+        return min(max(1.0 - cdf, 0.0), 1.0)
     p = 0.0
     for k in range(1, 101):
         term = 2 * (-1) ** (k - 1) * math.exp(-2 * k * k * lam * lam)
         p += term
         if abs(term) < 1e-12:
             break
-    return d, min(max(p, 0.0), 1.0)
+    return min(max(p, 0.0), 1.0)
 
 
 def gammaq(a, x):

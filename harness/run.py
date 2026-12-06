@@ -66,6 +66,12 @@ def env_for(prefix):
     return env
 
 
+def sim_output(work, seed):
+    """Output file of one run: the flat file of T6, else the ROOT file."""
+    flat = os.path.join(work, f"seed{seed}.flat")
+    return flat if os.path.exists(flat) else os.path.join(work, f"seed{seed}.root")
+
+
 def run_one(prefix, env, workdir, seed, events, callgrind, field, extra_kv):
     cmd = [f"{prefix}/bin/fv0sim", *SIM_ARGS, "--field", field, "-n", str(events), "--seed", str(seed),
            "-o", f"seed{seed}", "--configKeyValues", ";".join(filter(None, [KEY_VALUES, extra_kv]))]
@@ -121,7 +127,7 @@ def main():
     for s in seeds(args.seeds):
         r = run_one(prefix, env, work, s, args.events, args.callgrind, args.field, args.key_values)
         dump = os.path.join(phys, f"seed{s}")
-        subprocess.run([f"{prefix}/bin/fv0dump", os.path.join(work, f"seed{s}.root"), dump],
+        subprocess.run([f"{prefix}/bin/fv0dump", sim_output(work, s), dump],
                        env=env, check=True)
         r["hits_sha1"] = hashlib.sha1(open(dump + ".hits.csv", "rb").read()).hexdigest()[:12]
         if args.callgrind:
