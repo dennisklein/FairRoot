@@ -32,7 +32,7 @@
 #include "DetectorsBase/Stack.h"
 
 #include <boost/algorithm/string/predicate.hpp>
-#include <boost/range/irange.hpp>
+#include <ranges>
 
 using namespace o2::emcal;
 
@@ -478,7 +478,7 @@ void Detector::CreateShiskebabGeometry()
   auto SMTypeList = g->GetEMCSystem();
   auto tmpType = NOT_EXISTENT;
   std::string namesmtype;
-  for (auto i : boost::irange(0, g->GetNumberOfSuperModules())) {
+  for (auto i : std::views::iota(0, g->GetNumberOfSuperModules())) {
     if (SMTypeList[i] == tmpType) {
       continue;
     } else {
@@ -608,7 +608,7 @@ void Detector::CreateShiskebabGeometry()
       zpos = -parSCM0[3] + g->GetTrd1BondPaperThick() / 2.;
       TVirtualMC::GetMC()->Gspos("PAP1", 1, "SCMX", xpos, ypos, zpos, 0, "ONLY");
 
-      for (auto iz : boost::irange(0, g->GetNECLayers() - 1)) {
+      for (auto iz : std::views::iota(0, g->GetNECLayers() - 1)) {
         nr = iz + 1;
         Double_t dz = g->GetECScintThick() + g->GetTrd1BondPaperThick() + mSampleWidth * iz;
 
@@ -783,7 +783,7 @@ void Detector::CreateSupermoduleGeometry(const std::string_view mother)
 
     Int_t SMOrder = -1;
     tmpType = -1;
-    for (auto smodnum : boost::irange(0, nSMod)) {
+    for (auto smodnum : std::views::iota(0, nSMod)) {
       memcpy(parC, par, sizeof(double) * 3);
       if (g->GetSMType(smodnum) == tmpType) {
         SMOrder++;
@@ -909,7 +909,7 @@ void Detector::CreateEmcalModuleGeometry(const std::string_view mother, const st
   Int_t rotMatrixID(-1);
   // X->Z(0, 0); Y->Y(90, 90); Z->X(90, 0)
 
-  for (auto iz : boost::irange(0, g->GetNZ())) {
+  for (auto iz : std::views::iota(0, g->GetNZ())) {
     const ShishKebabTrd1Module& mod = g->GetShishKebabTrd1Modules()[iz];
     Double_t angle(mod.GetThetaInDegree()), phiOK(0.);
 
@@ -941,7 +941,7 @@ void Detector::CreateEmcalModuleGeometry(const std::string_view mother, const st
         LOG(error) << "Unknown super module Type!!";
       }
 
-      for (auto iy : boost::irange(0, iyMax)) { // flat in phi
+      for (auto iy : std::views::iota(0, iyMax)) { // flat in phi
         ypos = g->GetPhiModuleSize() * (2 * iy + 1 - iyMax) / 2.;
         TVirtualMC::GetMC()->Gspos(child.data(), ++nr, mother.data(), xpos, ypos, zpos, rotMatrixID, "ONLY");
 
@@ -969,7 +969,7 @@ void Detector::CreateEmcalModuleGeometry(const std::string_view mother, const st
 
       // printf(" zpos %7.2f ypos %7.2f fIdRotm %i\n xpos ", zpos, xpos, fIdRotm);
 
-      for (auto ix : boost::irange(0, g->GetNPhi())) { // flat in phi
+      for (auto ix : std::views::iota(0, g->GetNPhi())) { // flat in phi
         xpos = g->GetPhiModuleSize() * (2 * ix + 1 - g->GetNPhi()) / 2.;
         TVirtualMC::GetMC()->Gspos(child.data(), ++nr, mother.data(), xpos, ypos, zpos, rotMatrixID, "ONLY");
         // printf(" %7.2f ", xpos);

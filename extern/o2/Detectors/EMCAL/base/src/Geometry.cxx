@@ -9,10 +9,10 @@
 // granted to it by virtue of its status as an Intergovernmental Organization
 // or submit itself to any jurisdiction.
 #include "EMCALBase/Geometry.h"
+#include <stdexcept>
 #include "EMCALBase/GeometryBase.h"
 
 #include "DataFormatsEMCAL/Constants.h"
-#include "CCDB/CcdbApi.h"
 #include "EMCALBase/ShishKebabTrd1Module.h"
 #include "GPUROOTCartesianFwd.h"
 #include "MathUtils/Cartesian.h" // IWYU pragma: keep
@@ -25,7 +25,6 @@
 #include <TParticle.h>
 #include <TString.h>
 #include <TGeoNode.h>
-#include <TJAlienCredentials.h>
 #include <TObjArray.h>
 #include <fairlogger/Logger.h>
 
@@ -1732,21 +1731,7 @@ void Geometry::SetMisalMatrix(const TGeoHMatrix* m, Int_t smod) const
 
 void Geometry::SetMisalMatrixFromCcdb(const char* path, int timestamp) const
 {
-  LOG(info) << "Using CCDB to obtain EMCal alignment.";
-  o2::ccdb::CcdbApi api;
-  std::map<std::string, std::string> metadata; // can be empty
-  api.init("http://alice-ccdb.cern.ch");
-  TObjArray* matrices = api.retrieveFromTFileAny<TObjArray>(path, metadata, timestamp);
-
-  for (int iSM = 0; iSM < mNumberOfSuperModules; ++iSM) {
-    auto* mat = dynamic_cast<TGeoHMatrix*>(matrices->At(iSM));
-    if (mat) {
-
-      SetMisalMatrix(mat, iSM);
-    } else {
-      LOG(info) << "Could not obtain Alignment Matrix for SM " << iSM;
-    }
-  }
+  throw std::runtime_error("EMCAL alignment from the CCDB is not part of this build");
 }
 
 Bool_t Geometry::IsDCALSM(Int_t nSupMod) const
