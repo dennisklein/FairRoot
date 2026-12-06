@@ -20,6 +20,8 @@
 #include <TObjArray.h>                 // for TObjArray
 #include <cstdio>                      // for FILE, stdout
 #include "MathUtils/Chebyshev3DCalc.h" // for Chebyshev3DCalc, etc
+#include "MathUtils/ChebyshevTerms.h"
+#include <atomic>
 #include "Rtypes.h"                    // for Float_t, Int_t, Double_t, Bool_t, etc
 #include "TString.h"                   // for TString
 
@@ -263,6 +265,42 @@ class Chebyshev3D : public TNamed
 
   static const Float_t sMinimumPrecision; ///< minimum precision allowed
 
+  /// Flat evaluation (flatsim T8) if the build enables it (FLATSIM_FAST_FIELD), else nullptr.
+  /// The member mTerms exists in both cases, so that the class layout does not depend on the define.
+  const ChebyshevTerms* fastTerms() const
+  {
+#ifdef FLATSIM_FAST_FIELD
+    return terms();
+#else
+    return nullptr;
+#endif
+  }
+  /// Flat evaluation, made on first use; nullptr if not possible
+  const ChebyshevTerms* terms() const
+  {
+    auto t = mTerms.load(std::memory_order_acquire);
+    if (t) {
+      return t->usable() ? t : nullptr;
+    }
+    auto made = new ChebyshevTerms;
+    for (int i = 0; i < mOutputArrayDimension; ++i) {
+      auto c = getChebyshevCalc(i);
+      if (!c || !c->getCoefficients()) {
+        delete made;
+        return nullptr;
+      }
+      made->addDimension(c->getNumberOfRows(), c->getNumberOfColumnsAtRow(), c->getColAtRowBg(),
+                         c->getCoefficientBound2D0(), c->getCoefficientBound2D1(), c->getCoefficients());
+    }
+    if (mTerms.compare_exchange_strong(t, made, std::memory_order_acq_rel)) {
+      t = made;
+    } else {
+      delete made; // another thread made it first; t holds its terms
+    }
+    return t->usable() ? t : nullptr;
+  }
+  mutable std::atomic<const ChebyshevTerms*> mTerms{nullptr}; //! transient
+
   ClassDefOverride(o2::math_utils::Chebyshev3D,
                    2) // Chebyshev parametrization for 3D->N function
 };
@@ -296,6 +334,10 @@ inline void Chebyshev3D::Eval(const Float_t* par, Float_t* res)
   for (int i = 3; i--;) {
     coef[i] = mapToInternal(par[i], i);
   }
+  if (auto t = fastTerms()) {
+    t->eval(coef, res);
+    return;
+  }
   for (int i = mOutputArrayDimension; i--;) {
     res[i] = getChebyshevCalc(i)->Eval(coef);
   }
@@ -307,6 +349,10 @@ inline void Chebyshev3D::Eval(const Double_t* par, Double_t* res)
   Float_t coef[3]; // mapped arguments, local so that evaluation is reentrant
   for (int i = 3; i--;) {
     coef[i] = mapToInternal(par[i], i);
+  }
+  if (auto t = fastTerms()) {
+    t->eval(coef, res);
+    return;
   }
   for (int i = mOutputArrayDimension; i--;) {
     res[i] = getChebyshevCalc(i)->Eval(coef);
@@ -320,6 +366,9 @@ inline Double_t Chebyshev3D::Eval(const Double_t* par, int idim)
   for (int i = 3; i--;) {
     coef[i] = mapToInternal(par[i], i);
   }
+  if (auto t = fastTerms()) {
+    return t->eval(coef, idim);
+  }
   return getChebyshevCalc(idim)->Eval(coef);
 }
 
@@ -329,6 +378,9 @@ inline Float_t Chebyshev3D::Eval(const Float_t* par, int idim)
   Float_t coef[3]; // mapped arguments, local so that evaluation is reentrant
   for (int i = 3; i--;) {
     coef[i] = mapToInternal(par[i], i);
+  }
+  if (auto t = fastTerms()) {
+    return static_cast<Float_t>(t->eval(coef, idim));
   }
   return getChebyshevCalc(idim)->Eval(coef);
 }

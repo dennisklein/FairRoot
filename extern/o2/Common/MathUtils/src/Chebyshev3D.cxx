@@ -290,6 +290,7 @@ Chebyshev3D& Chebyshev3D::operator=(const Chebyshev3D& rhs)
 
 void Chebyshev3D::Clear(const Option_t*)
 {
+  delete mTerms.exchange(nullptr);
   // clear all dynamic structures
   if (mTemporaryUserResults) {
     delete[] mTemporaryUserResults;

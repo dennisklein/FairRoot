@@ -427,8 +427,22 @@ void MagneticWrapperChebyshev::Field(const Double_t* xyz, Double_t* b) const
   if (xyz[2] > mMinZSolenoid) {
     cartesianToCylindrical(xyz, rphiz);
     fieldCylindricalSolenoid(rphiz, b);
+#ifdef FLATSIM_FAST_FIELD
+    // Convert the field to the cartesian system: rotate (Br, Bphi) by phi.
+    // flatsim T8: cos(phi) and sin(phi) come from x / r and y / r; the
+    // upstream conversion (cylindricalToCartesianCylB) calls atan2, cos and sin.
+    double c = 1, s = 0; // phi = atan2(0, 0) = 0 on the axis
+    if (rphiz[0] > 0) {
+      c = xyz[0] / rphiz[0];
+      s = xyz[1] / rphiz[0];
+    }
+    const double br = b[0], bphi = b[1];
+    b[0] = br * c - bphi * s;
+    b[1] = br * s + bphi * c;
+#else
     // convert field to cartesian system
     cylindricalToCartesianCylB(rphiz, b, b);
+#endif
     return;
   }
 

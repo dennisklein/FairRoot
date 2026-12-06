@@ -14,6 +14,11 @@ set(FLATSIM_APP_DIR "" CACHE PATH "Directory of fv0sim.cxx")
 set(FLATSIM_HARNESS_DIR "" CACHE PATH "Directory of the harness tools")
 option(FLATSIM_STATIC "Static O2 libraries, linked whole into the programs (T2b)" OFF)
 option(FLATSIM_FLAT "fv0sim writes hits and tracks as raw bytes, not with ROOT I/O (T6)" OFF)
+option(FLATSIM_FAST_FIELD "Field map: flat Chebyshev term sums and no atan2/sincos field rotation (T8)" OFF)
+if(FLATSIM_FAST_FIELD)
+  # For all O2 code: the field map headers are inline. The class layout does not depend on it.
+  add_compile_definitions(FLATSIM_FAST_FIELD)
+endif()
 
 include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD 20)
@@ -152,6 +157,16 @@ else()
   target_link_libraries(fv0dump PRIVATE DataFormatsFV0 SimulationDataFormat)
 endif()
 install(TARGETS fv0dump RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# Harness tool: speed and equality of the field map evaluation (T8).
+add_executable(fieldbench "${FLATSIM_HARNESS_DIR}/fieldbench.cxx")
+if(FLATSIM_STATIC)
+  target_link_options(fieldbench PRIVATE LINKER:--whole-archive ${whole_archives} LINKER:--no-whole-archive)
+  target_link_libraries(fieldbench PRIVATE ${o2_targets})
+else()
+  target_link_libraries(fieldbench PRIVATE Field)
+endif()
+install(TARGETS fieldbench RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 if(FLATSIM_STATIC)
   # A dictionary linked into a program looks for its PCM file next to the
