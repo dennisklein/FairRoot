@@ -56,7 +56,7 @@ svg .muted { fill: var(--muted); }
 
 <section>
   <span class="eyebrow">Result so far</span>
-  <p><b>Baseline 23.84 ± 0.65 → 8.43 ± 0.18 CPU ms per event (−64.7 %)</b>, measured in one interleaved series. The fast variant is T1 + T2 (target ISA, LTO, no interposition, static Geant4, VMC, geant4_vmc and O2), VecGeom navigation (T5b), flat output (T6) and a faster evaluation of the field map (T8). It passes the physics gate against the baseline (smallest p 0.20). In the same series, T1 + T2 + T5b alone gives 10.53 ± 0.20 ms (−55.8 %). The text below describes the baseline profile; the transformations section describes each step.</p>
+  <p><b>Baseline 23.84 ± 0.65 → 8.43 ± 0.18 CPU ms per event (−64.7 %)</b>, measured in one interleaved series. The fast variant is T1 + T2 (target ISA, LTO, no interposition, static Geant4, VMC, geant4_vmc and O2), VecGeom navigation (T5b), flat output (T6) and a faster evaluation of the field map (T8). It passes the physics gate against the baseline (smallest p 0.20). In the same series, T1 + T2 + T5b alone gives 10.53 ± 0.20 ms (−55.8 %). T7a (no VMC per event) then removes 1.3 % of the instructions, with hits bit-identical, and confirms that the VMC and FairRoot layers are cheap. The text below describes the baseline profile; the transformations section describes each step.</p>
   <h2>The organizational layers are cheap. Two implementation choices are expensive.</h2>
   <div class="kv">
     <div><b>23.3 ms</b><span>per event (± 0.16), fixed cost 1.9 s</span></div>
@@ -155,9 +155,30 @@ svg .muted { fill: var(--muted); }
     <tr><td>+ piece cache</td><td class="num">8.17 ± 0.20</td><td class="num">−17.1 %</td><td class="num">58.7 M</td><td class="pass">pass (min p 0.21)</td></tr>
   </table></div>
   <p>Series 5 measured the first two steps alone at −17.1 % (9.69 → 8.03 ms). The piece cache removes 4 % of the instructions, which is below the time noise. The field map is now 30 % of the instructions: 10.6 M in the term sums, 2 M in <code>atan2</code> for φ, and the rest in the lookup and in the three calls from Geant4 through geant4_vmc to O2.</p>
+  <h3>T7a: native Geant4 user actions, no VMC per event</h3>
+  <p>T7a removes the VMC, geant4_vmc and FairRoot dispatch from the event loop. geant4_vmc still builds the Geant4 configuration at start-up: geometry, physics list, cuts and field parameters. Before the first event, <code>app/NativeG4.h</code> replaces the per-event classes with native Geant4 user actions (build option <code>FLATSIM_NATIVE</code>):</p>
+  <div class="box"><table>
+    <tr><th>geant4_vmc or FairRoot class</th><th>Native replacement</th></tr>
+    <tr><td><code>TG4SteppingAction</code>, <code>TG4SensitiveDetector</code>, <code>TG4StepManager</code></td><td><code>SteppingAction</code> and <code>StepView</code></td></tr>
+    <tr><td><code>TG4TrackingAction</code>, <code>TG4TrackManager</code></td><td><code>TrackingAction</code></td></tr>
+    <tr><td><code>TG4SpecialStackingAction</code></td><td><code>StackingAction</code></td></tr>
+    <tr><td><code>TG4PrimaryGeneratorAction</code>, <code>TG4EventAction</code></td><td><code>PrimaryGeneratorAction</code>, <code>EventAction</code></td></tr>
+    <tr><td><code>TG4CachedMagneticField</code> → <code>TVirtualMagField</code></td><td><code>CachedField</code>, direct call to the O2 field map</td></tr>
+    <tr><td><code>O2MCApplication</code>, <code>FairMCApplication</code> hooks</td><td><code>Engine</code>: step counter, time-of-flight cut, step filter, FV0, stack, sink</td></tr>
+  </table></div>
+  <p>FV0 needs one change. The body of <code>Detector::ProcessHits</code> becomes a template, <code>processStep&lt;MC&gt;</code>, in <code>FV0Simulation/DetectorStep.h</code>. <code>ProcessHits</code> calls it with <code>TVirtualMC</code>; the native stepping calls it with <code>StepView</code>, which answers the same queries (<code>IsTrackEntering</code>, <code>Edep</code>, <code>TrackPosition</code>, <code>CurrentVolOffID</code>, …) directly from the <code>G4Step</code>. The constructors of <code>TrackReference</code> and <code>SimTrackStatus</code> and the FV0 cell id become templates in the same way. Each native function copies the arithmetic of the geant4_vmc function that it replaces, in the same order. Geant4 then gets the same requests in the same order, so the random sequence does not change.</p>
+  <p>Proof: the same binary runs both paths (<code>FLATSIM_NATIVE_OFF=1</code> keeps the geant4_vmc actions). A step trace in full precision (<code>FLATSIM_TRACE</code>) is identical for 147,000 steps. The hits of 5 × 1000 events are bit-identical. The gate against the T8 binary passes (min p 0.60).</p>
+  <p>One finding on the way. The new binary and the T8 binary do not give bit-identical hits, even on the geant4_vmc path: about one event in 100 to 300 diverges. The cause is not the source change. Whole-program LTO inlines Geant4 and VecGeom functions differently after any change, and GCC fuses multiply-add operations (FMA) differently, so some last bits change. At a near-tangent boundary or for a looping track, one last bit is enough for another step. So bit identity is a test within one binary; between binaries, the physics gate decides. The native file is compiled with <code>-ffp-contract=off</code>, because its inlined unit conversions would otherwise fuse with the O2 arithmetic.</p>
+  <div class="box"><table>
+    <tr><th>Series 7, T2b + VecGeom + T6 + T8</th><th class="num">CPU ms / event</th><th class="num">Instr. / event</th><th class="num">geant4_vmc + FairRoot</th><th>Gate</th></tr>
+    <tr><td>T8 binary</td><td class="num">8.26 ± 0.16</td><td class="num">58.7 M</td><td class="num">2.45 M</td><td>reference</td></tr>
+    <tr><td>New binary, geant4_vmc path</td><td class="num">7.87 ± 0.12</td><td class="num">58.87 M</td><td class="num">2.45 M</td><td class="pass">pass (min p 0.60)</td></tr>
+    <tr><td>New binary, native path (T7a)</td><td class="num">7.85 ± 0.21</td><td class="num">58.11 M</td><td class="num">0.14 M</td><td class="pass">pass, hits bit-identical to the row above</td></tr>
+  </table></div>
+  <p>T7a removes 0.76 M instructions per event (−1.3 %): geant4_vmc goes from 2.21 M to 0.14 M and FairRoot from 0.25 M to 0. The native code itself costs 1.7 M, most of it the field cache, which was geant4_vmc before. The time change of T7a (−0.3 %) is below the noise. The new binary is 4.7 % faster than the T8 binary on both paths with the same instruction count, which is a code layout effect of the rebuild, not a result of T7a. The remaining 0.14 M of geant4_vmc are the special cuts processes (<code>TG4SpecialCuts…</code>), which are Geant4 processes and stay until T7b.</p>
   <h3>T3 and T4: the VMC and FairRoot dispatch</h3>
   <p>After T8, the instruction profile gives an upper limit for T3, T4 and T7. Per event, geant4_vmc costs 2.2 M instructions (3.7 %) and FairRoot 0.24 M (0.4 %). Of the geant4_vmc cost, 1.46 M is <code>TG4CachedMagneticField</code>, which is part of the field path. The stepping dispatch itself (<code>TG4SteppingAction</code>, <code>TG4StepManager</code>, <code>TG4SDServices</code>, special cuts, <code>FairMCApplication::Stepping</code>) is about 1 M instructions, or 1.7 %.</p>
-  <p>The whole-program LTO of T2b already devirtualizes part of the <code>TVirtualMC</code> calls. In <code>fv0::Detector::ProcessHits</code>, GCC calls <code>TG4StepManager::Edep</code> and <code>TG4ParticlesManager::GetPDGEncoding</code> directly: it guessed the only implementation of the interface and inlined the <code>TGeant4</code> method. So an explicit devirtualization (T3) and the removal of the FairRoot dispatch (T4) can save at most 1.7 % of the instructions, which is below the time noise. We did not implement them. T7 (no VMC) has the same upper limit for FV0, plus the field call chain.</p>
+  <p>The whole-program LTO of T2b already devirtualizes part of the <code>TVirtualMC</code> calls. In <code>fv0::Detector::ProcessHits</code>, GCC calls <code>TG4StepManager::Edep</code> and <code>TG4ParticlesManager::GetPDGEncoding</code> directly: it guessed the only implementation of the interface and inlined the <code>TGeant4</code> method. So an explicit devirtualization (T3) and the removal of the FairRoot dispatch (T4) can save at most 1.7 % of the instructions, which is below the time noise. We did not implement them. T7 (no VMC) has the same upper limit for FV0, plus the field call chain. T7a below confirms this limit.</p>
 </section>
 
 <section>
@@ -266,7 +287,8 @@ svg .muted { fill: var(--muted); }
     <tr><td>T5b</td><td>VecGeom navigation</td><td>Done: −44.6 % vs TGeo</td></tr>
     <tr><td>T5c</td><td>Compile-time geometry</td><td>Open</td></tr>
     <tr><td>T6</td><td>Flat hit output, no ROOT I/O per event</td><td>Done: no time change, hits bit-identical</td></tr>
-    <tr><td>T7</td><td>No VMC, native Geant4 stepping</td><td>Measured limit: geant4_vmc is 3.7 %, of which 2.5 % field path</td></tr>
+    <tr><td>T7a</td><td>No VMC, geant4_vmc or FairRoot dispatch per event; native Geant4 user actions</td><td>Done: −1.3 % instructions, time within the noise, hits bit-identical in the same binary</td></tr>
+    <tr><td>T7b</td><td>Geant4 configuration without geant4_vmc at start-up</td><td>Open: per event only the special cuts (0.2 %); removes geant4_vmc and VGM from the binary</td></tr>
     <tr><td>T8</td><td>Field map: term sums, rotation without atan2, piece cache</td><td>Done: −17.1 %, −35 % instructions</td></tr>
   </table></div>
   <p>FV0 makes few hits. EMCAL and ITS2 make many, so the per-hit layers (T3, T4, T6) can cost more there. That is why the plan continues with these detectors. For FV0, the remaining cost per event is Geant4 physics and stepping (32 %), the field map (30 %) and VecGeom navigation (21 %).</p>

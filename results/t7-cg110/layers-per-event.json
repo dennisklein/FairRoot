@@ -1,0 +1,708 @@
+{
+ "per": 100.0,
+ "total": 58109997.75,
+ "self": {
+  "ROOT": 135267.9,
+  "system": 5079515.23,
+  "PLT stubs": 183317.44,
+  "Pythia8": 0.0,
+  "other:libGraf3d.so.6.36.10": 0.0,
+  "support": 8733.78,
+  "other:libGeomPainter.so.6.36.10": 0.0,
+  "VecGeom": 12500601.08,
+  "Geant4": 18926722.43,
+  "geant4_vmc": 136539.87,
+  "O2": 21139129.49,
+  "VGM": 0.0,
+  "FairRoot": 170.53,
+  "VMC": 0.0,
+  "other:libtinfo.so.6.4": 0.0
+ },
+ "crossings": {
+  "ROOT->PLT stubs": -10.71,
+  "system->PLT stubs": 23.41,
+  "ROOT->system": 73.15,
+  "Pythia8->system": 0.0,
+  "Pythia8->PLT stubs": 0.0,
+  "other:libGraf3d.so.6.36.10->PLT stubs": 0.0,
+  "support->PLT stubs": 0.0,
+  "support->system": 54.0,
+  "system->support": 0.0,
+  "support->O2": 0.0,
+  "system->ROOT": 319.52,
+  "other:libGeomPainter.so.6.36.10->PLT stubs": 0.0,
+  "VecGeom->ROOT": 0.0,
+  "VecGeom->PLT stubs": -0.02,
+  "VecGeom->system": 4227.19,
+  "ROOT->O2": 0.0,
+  "system->Geant4": 2253.51,
+  "system->O2": 324.72,
+  "system->VecGeom": 0.0,
+  "system->geant4_vmc": 0.0,
+  "system->FairRoot": 0.0,
+  "system->Pythia8": 0.0,
+  "Geant4->PLT stubs": 0.0,
+  "Geant4->system": 34131.21,
+  "Geant4->O2": 95167.95,
+  "Geant4->geant4_vmc": 2962.45,
+  "Geant4->FairRoot": 0.0,
+  "geant4_vmc->Geant4": 121.54,
+  "geant4_vmc->system": 11.65,
+  "geant4_vmc->PLT stubs": 0.0,
+  "O2->system": 18309.52,
+  "O2->PLT stubs": 0.0,
+  "geant4_vmc->ROOT": 68.04,
+  "VGM->PLT stubs": 0.0,
+  "geant4_vmc->FairRoot": 0.0,
+  "geant4_vmc->O2": 1212.38,
+  "FairRoot->PLT stubs": 0.0,
+  "FairRoot->O2": 2.0,
+  "O2->ROOT": 2620.59,
+  "O2->Geant4": 2746.65,
+  "O2->support": 6.0,
+  "FairRoot->ROOT": 4.0,
+  "FairRoot->system": 1.25,
+  "VMC->PLT stubs": 0.0,
+  "VMC->system": 0.0,
+  "O2->FairRoot": 1.0,
+  "O2->geant4_vmc": 131.96,
+  "system->VGM": 0.0,
+  "geant4_vmc->VMC": 0.0,
+  "VMC->O2": 0.0,
+  "FairRoot->geant4_vmc": 0.0,
+  "FairRoot->support": 0.0,
+  "FairRoot->VMC": 0.0,
+  "O2->VecGeom": 9508.31,
+  "Geant4->ROOT": 0.0,
+  "system->other:libtinfo.so.6.4": 0.0,
+  "system->other:libGraf3d.so.6.36.10": 0.0,
+  "system->other:libGeomPainter.so.6.36.10": 0.0,
+  "ROOT->other:libGraf3d.so.6.36.10": 0.0,
+  "ROOT->other:libGeomPainter.so.6.36.10": 0.0
+ },
+ "plt_calls": {
+  "system->system": 32407.38,
+  "ROOT->system": 73.21,
+  "support->system": 51.0,
+  "support->support": 12.0,
+  "ROOT->ROOT": 1595.93,
+  "Geant4->system": 31309.38,
+  "geant4_vmc->system": 2.15,
+  "O2->system": 17539.36,
+  "geant4_vmc->ROOT": 5.34,
+  "O2->ROOT": 2307.68,
+  "O2->support": 6.0,
+  "VecGeom->system": 4227.19,
+  "FairRoot->system": 1.25,
+  "VMC->system": 0.0,
+  "FairRoot->ROOT": 1.0,
+  "FairRoot->support": 0.0,
+  "VecGeom->VecGeom": 2025.15,
+  "system->ROOT": 79.61,
+  "system->PLT stubs": 23.33
+ },
+ "top_pairs": [
+  [
+   "Geant4",
+   "O2",
+   "G4NystromRK4::Stepper",
+   "flatsim::native::CachedField::GetFieldValue",
+   20928.98
+  ],
+  [
+   "O2",
+   "system",
+   "o2::field::MagneticWrapperChebyshev::Field",
+   "atan2",
+   16703.24
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::Ac...",
+   "pow@@GLIBC_2.29",
+   7050.79
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::Ac...",
+   "flatsim::native::CachedField::GetFieldValue",
+   6414.97
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::Ac...",
+   "__memcpy_chk_avx_unaligned_erms",
+   6250.25
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4GEMProbability::CalcProbability",
+   "G4Exp",
+   5386.01
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4FieldTrack::LoadFromArray",
+   "__memcpy_avx_unaligned_erms",
+   5030.84
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4FieldTrack::LoadFromArray",
+   "__memset_avx2_unaligned_erms",
+   5030.84
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4EventManager::DoProcessing",
+   "G4TouchableHistory::GetVolume",
+   4914.32
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4GEMProbability::CalcProbability",
+   "G4Log",
+   3864.6
+  ],
+  [
+   "VecGeom",
+   "system",
+   "void vecgeom::BVHNavigator::CheckDaughterInters...",
+   "nextafter",
+   2754.15
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::Ad...",
+   "flatsim::native::CachedField::GetFieldValue",
+   2529.36
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4WentzelOKandVIxSection::ComputeTransportCross...",
+   "G4Log",
+   2519.14
+  ],
+  [
+   "O2",
+   "VecGeom",
+   "o2::simsetup::VecGeomG4Navigator::LocateGlobalP...",
+   "vecgeom::NavStateTuple::TopMatrixImpl",
+   2206.02
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4PropagatorInField::ComputeStep",
+   "o2::simsetup::VecGeomG4Navigator::LocateGlobalP...",
+   1888.31
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4EvaporationProbability::ComputeProbability",
+   "G4Exp",
+   1866.43
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UPiNuclearCrossSection::Interpolate",
+   "G4PhysicsVector::Value",
+   1831.14
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::PostStepDoIt",
+   "G4ReferenceCountedHandle<G4TouchableHistory>::o...",
+   1603.82
+  ],
+  [
+   "O2",
+   "Geant4",
+   "flatsim::native::SteppingAction::UserSteppingAc...",
+   "G4Gamma::Definition",
+   1442.45
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4EventManager::DoProcessing",
+   "flatsim::native::SteppingAction::UserSteppingAc...",
+   1442.45
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::AlongStepGetPhysicalInteracti...",
+   "G4Track::GetVolume",
+   1432.3
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4VIntersectionLocator::IntersectChord",
+   "o2::simsetup::VecGeomG4Navigator::ComputeStep",
+   1383.23
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4WentzelVIModel::SampleScattering",
+   "CLHEP::MixMaxRng::flat",
+   1368.12
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4MultiLevelLocator::EstimateIntersectionPoint",
+   "G4FieldTrack::G4FieldTrack",
+   1366.96
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4StepLimiter::PostStepGetPhysicalInteractionLe...",
+   "G4TouchableHistory::GetVolume",
+   1319.69
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4StepLimiter::PostStepGetPhysicalInteractionLe...",
+   "TG4Limits::GetMaxAllowedStep",
+   1319.69
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::PostStepDoIt",
+   "o2::simsetup::VecGeomG4Navigator::LocateGlobalP...",
+   1319.69
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::SetTouchableInformation",
+   "G4TouchableHistory::GetVolume",
+   1319.69
+  ],
+  [
+   "O2",
+   "VecGeom",
+   "o2::simsetup::VecGeomG4Navigator::ComputeStep",
+   "vecgeom::cxx::VNavigatorHelper<vecgeom::cxx::BV...",
+   1297.64
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4PropagatorInField::ComputeStep",
+   "G4FieldTrack::operator=",
+   1282.1
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4VSpecialCuts::PostStepGetPhysicalInteraction...",
+   "G4TouchableHistory::GetVolume",
+   1211.34
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4EventManager::DoProcessing",
+   "TG4VSpecialCuts::PostStepGetPhysicalInteraction...",
+   1211.34
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4RKIntegrationDriver<G4MagIntegratorStepper>::...",
+   "pow@@GLIBC_2.29",
+   1193.46
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4AblaRandom::flat",
+   "CLHEP::MixMaxRng::flat",
+   1129.89
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UrbanMscModel::SampleScattering",
+   "G4Log",
+   1105.7
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4InuclSpecialFunctions::generateWithRandomAngles",
+   "CLHEP::MixMaxRng::flat",
+   1061.36
+  ],
+  [
+   "O2",
+   "VecGeom",
+   "o2::simsetup::VecGeomG4Navigator::ComputeStep",
+   "vecgeom::cxx::VNavigatorHelper<vecgeom::cxx::Ne...",
+   1023.36
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UniversalFluctuation::SampleGlandz",
+   "G4Log",
+   997.54
+  ],
+  [
+   "O2",
+   "Geant4",
+   "flatsim::native::SteppingAction::UserSteppingAc...",
+   "G4Neutron::Definition",
+   987.8
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UniversalFluctuation::SampleGlandz",
+   "CLHEP::MixMaxRng::flat",
+   978.58
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4CascadeCheckBalance::collide",
+   "__dynamic_cast",
+   969.68
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UrbanMscModel::SampleScattering",
+   "G4Exp",
+   874.47
+  ],
+  [
+   "VecGeom",
+   "system",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom:...",
+   "nextafterf",
+   810.57
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::PostStepDoIt",
+   "G4CountedObject<G4TouchableHistory>::Release",
+   801.91
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::PostStepDoIt",
+   "G4TouchableHistory::GetVolume",
+   801.91
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4VEmProcess::PostStepGetPhysicalInteractionLength",
+   "G4Log",
+   773.84
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4VIntersectionLocator::GetSurfaceNormal",
+   "o2::simsetup::VecGeomG4Navigator::GetGlobalExit...",
+   728.02
+  ],
+  [
+   "O2",
+   "VecGeom",
+   "o2::simsetup::VecGeomG4Navigator::computeExitNo...",
+   "vecgeom::NavStateTuple::TopMatrixImpl",
+   728.02
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4IntraNucleiCascader::finishCascade",
+   "std::vector<unsigned long, std::allocator<unsig...",
+   690.84
+  ],
+  [
+   "system",
+   "Geant4",
+   "void std::vector<G4InuclElementaryParticle, std...",
+   "G4DynamicParticle::G4DynamicParticle",
+   652.17
+  ]
+ ],
+ "top_functions": [
+  [
+   "O2",
+   "void o2::math_utils::ChebyshevTerms::eval<double>",
+   10644647.39
+  ],
+  [
+   "Geant4",
+   "G4NystromRK4::Stepper",
+   2725147.72
+  ],
+  [
+   "system",
+   "__ieee754_atan2_fma",
+   2060882.25
+  ],
+  [
+   "O2",
+   "o2::field::MagneticWrapperChebyshev::Field",
+   1805345.8
+  ],
+  [
+   "O2",
+   "flatsim::native::CachedField::GetFieldValue",
+   1465436.68
+  ],
+  [
+   "Geant4",
+   "G4EventManager::DoProcessing",
+   1263590.74
+  ],
+  [
+   "VecGeom",
+   "void vecgeom::BVHNavigator::CheckDaughterIntersectionsImpl<false, vecgeom::BVHNavigator, true, double, double>",
+   1254225.5
+  ],
+  [
+   "O2",
+   "o2::math_utils::Chebyshev3D::Eval",
+   1046390.78
+  ],
+  [
+   "O2",
+   "o2::field::MagneticField::Field",
+   1013949.39
+  ],
+  [
+   "system",
+   "__ieee754_pow_fma",
+   938914.08
+  ],
+  [
+   "Geant4",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::AccurateAdvance",
+   932313.24
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::MultiUnionImplementation>::SafetyToIn",
+   916005.36
+  ],
+  [
+   "VecGeom",
+   "double vecgeom::BVHNavigator::ComputeBVHSafetyImpl<false, vecgeom::cxx::BVHSafetyEstimator, double>",
+   837359.92
+  ],
+  [
+   "O2",
+   "G4Log",
+   687939.25
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::MultiUnionImplementation>::DistanceToIn",
+   591507.63
+  ],
+  [
+   "O2",
+   "o2::simsetup::VecGeomG4Navigator::LocateGlobalPointAndSetup",
+   534725.53
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::PolyhedronImplementation<",
+   501189.51
+  ],
+  [
+   "Geant4",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::AdvanceChordLimited",
+   479345.62
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::TubeImplementation<vecgeom::cxx::TubeTypes::UniversalTube> >::Inside",
+   453133.45
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::MultiUnionImplementation>::Inside",
+   449306.47
+  ],
+  [
+   "O2",
+   "o2::simsetup::VecGeomG4Navigator::ComputeStep",
+   446615.54
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::TubeImplementation<vecgeom::cxx::TubeTypes::UniversalTube> >::DistanceToIn",
+   428469.67
+  ],
+  [
+   "system",
+   "atan2",
+   421203.21
+  ],
+  [
+   "O2",
+   "G4Exp",
+   392508.57
+  ],
+  [
+   "Geant4",
+   "G4MultiLevelLocator::EstimateIntersectionPoint",
+   392350.94
+  ],
+  [
+   "Geant4",
+   "G4FieldTrack::LoadFromArray",
+   357189.64
+  ],
+  [
+   "Geant4",
+   "G4GEMProbability::CalcProbability",
+   356271.48
+  ],
+  [
+   "O2",
+   "CLHEP::MixMaxRng::iterate",
+   347637.22
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::PolyhedronImplementation<",
+   345696.45
+  ],
+  [
+   "VecGeom",
+   "vecgeom::NavStateTuple::TopMatrixImpl",
+   339412.22
+  ],
+  [
+   "Geant4",
+   "G4PropagatorInField::ComputeStep",
+   333087.84
+  ],
+  [
+   "Geant4",
+   "G4Mag_UsualEqRhs::EvaluateRhsGivenB",
+   330940.21
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::MultiUnionImplementation>::PlacedDistanceToOut",
+   308487.39
+  ],
+  [
+   "Geant4",
+   "G4Transportation::AlongStepGetPhysicalInteractionLength",
+   305618.91
+  ],
+  [
+   "O2",
+   "o2::simsetup::VecGeomG4NavigatorBase::historyFromState",
+   300826.51
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::TBVHLevelLocator<false>::LevelLocateExclVol",
+   289186.16
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::MultiUnionImplementation>::Contains",
+   285157.71
+  ],
+  [
+   "Geant4",
+   "G4WentzelOKandVIxSection::SetupTarget",
+   279470.22
+  ],
+  [
+   "Geant4",
+   "G4NucleiPropertiesTableAME12::GetIndex",
+   267402.8
+  ],
+  [
+   "Geant4",
+   "G4Proton::Definition",
+   266340.96
+  ],
+  [
+   "Geant4",
+   "field_utils::relativeError2",
+   255613.7
+  ],
+  [
+   "O2",
+   "o2::field::MagneticWrapperChebyshev::findSolenoidSegment",
+   251396.54
+  ],
+  [
+   "system",
+   "__sincos_fma",
+   249605.63
+  ],
+  [
+   "Geant4",
+   "G4VEnergyLossProcess::PostStepGetPhysicalInteractionLength",
+   247844.19
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::SpecializedVolImplHelper<vecgeom::cxx::PolyconeImplementation<vecgeom::cxx::ConeTypes::UniversalCone> >::DistanceToIn",
+   243254.08
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::UnplacedVolumeImplHelper<vecgeom::cxx::PolyhedronImplementation<",
+   237691.52
+  ],
+  [
+   "Geant4",
+   "G4VIntersectionLocator::IntersectChord",
+   225899.74
+  ],
+  [
+   "VecGeom",
+   "vecgeom::cxx::VNavigatorHelper<vecgeom::cxx::BVHNavigatorV<false>, false>::ComputeStepAndSafety",
+   224165.11
+  ],
+  [
+   "Geant4",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::QuickAdvance",
+   223929.44
+  ],
+  [
+   "Geant4",
+   "G4WentzelVIModel::ComputeTransportXSectionPerVolume",
+   218965.03
+  ]
+ ]
+}
