@@ -49,14 +49,14 @@ svg .muted { fill: var(--muted); }
 
 <main>
 <header style="display:flex;flex-direction:column;gap:.6rem">
-  <span class="eyebrow">Flatsim · FV0 pilot · status 2026-11-12</span>
+  <span class="eyebrow">Flatsim · FV0 pilot · status 2026-12-06</span>
   <h1>What does each layer of the simulation stack cost?</h1>
   <p class="lead">This report follows one experiment. We take the full source of a real simulation (ALICE O2 FV0 with Geant4 through VMC), build it from source with only CMake and GCC, and measure the cost of each layer. Then we remove the layers one at a time. Each step must keep the physics equal.</p>
 </header>
 
 <section>
   <span class="eyebrow">Result so far</span>
-  <p><b>Baseline 24.52 ± 0.39 → 11.29 ± 0.16 CPU ms per event (−53.9 %)</b>, measured in one interleaved series. The fast variant is T1 + T2 (target ISA, LTO, no interposition, static Geant4, VMC, geant4_vmc and O2) with VecGeom navigation (T5b). It passes the physics gate. The text below describes the baseline profile; the transformations section describes each step.</p>
+  <p><b>Baseline 23.84 ± 0.65 → 8.43 ± 0.18 CPU ms per event (−64.7 %)</b>, measured in one interleaved series. The fast variant is T1 + T2 (target ISA, LTO, no interposition, static Geant4, VMC, geant4_vmc and O2), VecGeom navigation (T5b), flat output (T6) and a faster evaluation of the field map (T8). It passes the physics gate against the baseline (smallest p 0.20). In the same series, T1 + T2 + T5b alone gives 10.53 ± 0.20 ms (−55.8 %). The text below describes the baseline profile; the transformations section describes each step.</p>
   <h2>The organizational layers are cheap. Two implementation choices are expensive.</h2>
   <div class="kv">
     <div><b>23.3 ms</b><span>per event (± 0.16), fixed cost 1.9 s</span></div>
@@ -114,6 +114,50 @@ svg .muted { fill: var(--muted); }
   </table></div>
   <p>Series 3 measured the Geant4 native mode at −17.8 %, series 4 at −26.9 %. The machine noise between sessions is larger than the quoted errors, so the order of the three modes is certain, but the exact size of the gain is not.</p>
   <p>The same geometry, described once in TGeo, costs about 109 M instructions per event to navigate through the g4root adapter, 45 M as a native Geant4 geometry, and 12 M as a VecGeom geometry with a bounding-volume hierarchy. The navigation is no longer the main cost. The O2 field map is: about 48 M instructions per event, more than half of the total. Each field query costs about 2000 instructions in the Chebyshev evaluation.</p>
+  <h3>T6: flat output, no ROOT I/O per event</h3>
+  <p>FairRootManager gives each persistent output object to a sink: its name, its type and the address of the pointer to it. The ROOT sink makes a TTree branch from it, which needs a ROOT dictionary. The new sink (<code>app/FlatFileSink.h</code>) writes each registered <code>std::vector</code> of a plain type as raw bytes: hits, MC tracks and track references. A file header gives the names, type names and element sizes, and <code>fv0dump</code> reads both formats. The sink is a build option (<code>FLATSIM_FLAT</code>); O2 does not change.</p>
+  <div class="box"><table>
+    <tr><th>Series 5, T2b + VecGeom</th><th class="num">CPU ms / event</th><th class="num">Change</th><th class="num">Output, 1000 events</th><th>Gate</th></tr>
+    <tr><td>ROOT sink (TTree, compressed)</td><td class="num">10.32 ± 0.21</td><td class="num">–</td><td class="num">28 kB</td><td>reference</td></tr>
+    <tr><td>Flat sink (raw bytes)</td><td class="num">10.47 ± 0.34</td><td class="num">+1.4 %</td><td class="num">11 kB</td><td class="pass">pass, hits bit-identical</td></tr>
+  </table></div>
+  <p>The time does not change. FV0 makes about 27 hits per event, so the per-event ROOT I/O was never a measurable cost. The hits are bit-identical in all 5000 events. The flat file is smaller than the compressed ROOT file, because a TTree also stores its streamer information.</p>
+  <p><code>o2::fv0::Hit</code> is not trivially copyable, so the compiler cannot prove that a byte copy is correct. The only reason is ROOT GenVector: <code>Cartesian3D</code> has a hand-written member-wise copy constructor and assignment. The sink accepts this type by review. A library type that declares copy operations without need blocks byte copies and <code>memcpy</code> optimizations in all code that uses it.</p>
+  <p><b>Which dictionaries remain, and why.</b> ROOT makes a <code>TClass</code> object only at first use, so the list of <code>TClass</code> objects at the end of a run shows which dictionaries the run needs. With the flat sink, 160 classes appear, and no ROOT file is opened per event. ROOT reflection and I/O remain for four start-up tasks:</p>
+  <ul>
+    <li>Configuration: 17 O2 parameter classes (<code>ConfigurableParam</code>). O2 reads and prints the <code>key=value</code> settings through <code>TDataMember</code> reflection. The first such call starts the Cling interpreter, which opens the 20 dictionary files (<code>_rdict.pcm</code>).</li>
+    <li>Field map: <code>MagneticWrapperChebyshev</code>, <code>Chebyshev3D</code> and <code>Chebyshev3DCalc</code> come from a 9.9 MB ROOT file with many maps, of which the run uses one.</li>
+    <li>Geometry export: O2 writes the geometry twice (ideal and aligned) with <code>TGeoManager::Export</code>, for reconstruction. This needs the streamers of about 50 TGeo classes.</li>
+    <li>Containers: the primary generator and FairRoot keep <code>TParticle</code>, <code>TClonesArray</code> and <code>TRefArray</code> in memory. These need dictionaries only because ROOT containers find their element class by name.</li>
+  </ul>
+  <p>None of these runs per event. A stack without ROOT dictionaries must replace the configuration reflection (for example with a compile-time member list) and the field map file (for example with generated C++ tables).</p>
+  <h3>T8: field map evaluation</h3>
+  <p>After T5b, the O2 field map is more than half of all instructions. A new tool (<code>harness/fieldbench.cxx</code>) measures one field query on 200,000 fixed points and compares the values with a stored reference. The points lie on lines into the FV0 acceptance, in runs of close points as in a track step, plus points in the volume.</p>
+  <p>The map is a set of pieces. Each piece stores Bρ, Bφ and Bz as nested 1D Chebyshev series: rows over ρ, columns over φ, coefficients over z. The pieces that FV0 uses are small: on average 18 coefficients in 2.3 rows and 4.5 columns. So most of the work is the control of short nested loops of variable length, not the arithmetic. A first try put the 1D sums into SIMD lanes, bit-identical to the original. It used 40 % fewer instructions but was not faster: the scatter between the stages and the short chains cost more than they saved.</p>
+  <p>The change that works has three steps, all behind the build option <code>FLATSIM_FAST_FIELD</code>:</p>
+  <ul>
+    <li>Term sums (<code>MathUtils/ChebyshevTerms.h</code>): each piece becomes one flat list of terms. The Chebyshev polynomials T<sub>n</sub>(ρ), T<sub>n</sub>(φ), T<sub>n</sub>(z) are computed once per point and shared by the three field components. The z coefficients of each (row, column) pair are stored in chunks of four, so that one chunk is one 4-wide FMA. The sum is mathematically equal to the nested Clenshaw form, in double precision.</li>
+    <li>Rotation: the field (Bρ, Bφ) is rotated to (Bx, By) with cos φ = x/ρ and sin φ = y/ρ. The original computed <code>atan2</code>, then <code>cos</code> and <code>sin</code> of the sum of two angles.</li>
+    <li>Piece cache: the queries of one step lie close together. The lookup first tries the piece of the previous query, and searches only on a miss.</li>
+  </ul>
+  <div class="box"><table>
+    <tr><th>Field query (fieldbench)</th><th class="num">ns / query</th><th class="num">Max |ΔB| / |B|</th></tr>
+    <tr><td>Original (Clenshaw, float)</td><td class="num">199–215</td><td class="num">–</td></tr>
+    <tr><td>Term sums</td><td class="num">≈ 175</td><td class="num">3.3 × 10<sup>−7</sup></td></tr>
+    <tr><td>+ term chunks with 4-wide FMA, + rotation without atan2</td><td class="num">113</td><td class="num">3.3 × 10<sup>−7</sup></td></tr>
+    <tr><td>+ piece cache (track-like points)</td><td class="num">96</td><td class="num">3.3 × 10<sup>−7</sup></td></tr>
+  </table></div>
+  <p>The difference to the original is the float rounding of the original. The original evaluates in float, and its result has about 7 significant digits.</p>
+  <div class="box"><table>
+    <tr><th>Series 6, T2b + VecGeom + T6</th><th class="num">CPU ms / event</th><th class="num">Change</th><th class="num">Instr. / event</th><th>Gate</th></tr>
+    <tr><td>Original field map</td><td class="num">9.85 ± 0.19</td><td class="num">–</td><td class="num">≈ 91 M</td><td>reference</td></tr>
+    <tr><td>Term sums and rotation</td><td class="num">8.34 ± 0.20</td><td class="num">−15.3 %</td><td class="num">61.1 M</td><td class="pass">pass (min p 0.014)</td></tr>
+    <tr><td>+ piece cache</td><td class="num">8.17 ± 0.20</td><td class="num">−17.1 %</td><td class="num">58.7 M</td><td class="pass">pass (min p 0.21)</td></tr>
+  </table></div>
+  <p>Series 5 measured the first two steps alone at −17.1 % (9.69 → 8.03 ms). The piece cache removes 4 % of the instructions, which is below the time noise. The field map is now 30 % of the instructions: 10.6 M in the term sums, 2 M in <code>atan2</code> for φ, and the rest in the lookup and in the three calls from Geant4 through geant4_vmc to O2.</p>
+  <h3>T3 and T4: the VMC and FairRoot dispatch</h3>
+  <p>After T8, the instruction profile gives an upper limit for T3, T4 and T7. Per event, geant4_vmc costs 2.2 M instructions (3.7 %) and FairRoot 0.24 M (0.4 %). Of the geant4_vmc cost, 1.46 M is <code>TG4CachedMagneticField</code>, which is part of the field path. The stepping dispatch itself (<code>TG4SteppingAction</code>, <code>TG4StepManager</code>, <code>TG4SDServices</code>, special cuts, <code>FairMCApplication::Stepping</code>) is about 1 M instructions, or 1.7 %.</p>
+  <p>The whole-program LTO of T2b already devirtualizes part of the <code>TVirtualMC</code> calls. In <code>fv0::Detector::ProcessHits</code>, GCC calls <code>TG4StepManager::Edep</code> and <code>TG4ParticlesManager::GetPDGEncoding</code> directly: it guessed the only implementation of the interface and inlined the <code>TGeant4</code> method. So an explicit devirtualization (T3) and the removal of the FairRoot dispatch (T4) can save at most 1.7 % of the instructions, which is below the time noise. We did not implement them. T7 (no VMC) has the same upper limit for FV0, plus the field call chain.</p>
 </section>
 
 <section>
@@ -216,14 +260,15 @@ svg .muted { fill: var(--muted); }
     <tr><td>T1b</td><td>LTO in all packages</td><td>Done: slower than T1a</td></tr>
     <tr><td>T2a</td><td>No symbol interposition inside a library</td><td>Done: as fast as T1a, lower fixed cost</td></tr>
     <tr><td>T2b</td><td>Static link of Geant4, VMC, geant4_vmc and O2 (ROOT stays shared)</td><td>Done: −1.6 % vs T2a, within the noise</td></tr>
-    <tr><td>T3</td><td>Devirtualize <code>TVirtualMC</code></td><td>Small for FV0</td></tr>
-    <tr><td>T4</td><td>Remove the FairRoot dispatch layer</td><td>Small for FV0</td></tr>
+    <tr><td>T3</td><td>Devirtualize <code>TVirtualMC</code></td><td>Measured limit: ≤ 1.7 % with T4; LTO already devirtualizes part</td></tr>
+    <tr><td>T4</td><td>Remove the FairRoot dispatch layer</td><td>Measured limit: 0.4 %</td></tr>
     <tr><td>T5a</td><td>Geant4 native navigation (TGeo converted with VGM)</td><td>Done: −17.8 %, −35 % instructions</td></tr>
     <tr><td>T5b</td><td>VecGeom navigation</td><td>Done: −44.6 % vs TGeo</td></tr>
     <tr><td>T5c</td><td>Compile-time geometry</td><td>Open</td></tr>
-    <tr><td>T6</td><td>Flat hit output, no ROOT dictionaries</td><td>Output and start-up</td></tr>
-    <tr><td>T7</td><td>No VMC, native Geant4 stepping</td><td>Removes geant4_vmc (2 %)</td></tr>
+    <tr><td>T6</td><td>Flat hit output, no ROOT I/O per event</td><td>Done: no time change, hits bit-identical</td></tr>
+    <tr><td>T7</td><td>No VMC, native Geant4 stepping</td><td>Measured limit: geant4_vmc is 3.7 %, of which 2.5 % field path</td></tr>
+    <tr><td>T8</td><td>Field map: term sums, rotation without atan2, piece cache</td><td>Done: −17.1 %, −35 % instructions</td></tr>
   </table></div>
-  <p>FV0 makes few hits. EMCAL and ITS2 make many, so the per-hit layers (T3, T4, T6) can cost more there. That is why the plan continues with these detectors.</p>
+  <p>FV0 makes few hits. EMCAL and ITS2 make many, so the per-hit layers (T3, T4, T6) can cost more there. That is why the plan continues with these detectors. For FV0, the remaining cost per event is Geant4 physics and stepping (32 %), the field map (30 %) and VecGeom navigation (21 %).</p>
 </section>
 </main>

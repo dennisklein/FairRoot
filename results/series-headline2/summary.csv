@@ -1,0 +1,4 @@
+label,cpu_ms_per_event,err,fixed_cpu_s,maxrss_mb,vs_first_pct
+baseline,23.843,0.651,1.882,357.2,0.0
+t2b-vecgeom,10.533,0.204,1.621,357.2,-55.8
+t8-field,8.428,0.18,1.57,357.2,-64.7
