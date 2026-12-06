@@ -47,6 +47,9 @@ void G4Terminate();
 #else
 #include <FairRootFileSink.h>
 #endif
+#ifdef FLATSIM_NATIVE
+#include "NativeG4.h"
+#endif
 #include <FairSystemInfo.h>
 #include <fairlogger/Logger.h>
 
@@ -78,7 +81,7 @@ bool isReadout(std::string const& name)
 }
 
 // From macro/build_geometry.C, reduced to CAVE, PIPE and FV0.
-void buildGeometry(FairRunSim* run)
+o2::fv0::Detector* buildGeometry(FairRunSim* run)
 {
   TString dir = getenv("VMCWORKDIR");
   gSystem->Setenv("GEOMPATH", (dir + "/Detectors/Geometry/").Data());
@@ -100,14 +103,16 @@ void buildGeometry(FairRunSim* run)
   }
   // Dense index of the active detectors, for the hit bits of the MC tracks (as in build_geometry.C).
   std::vector<int> detId2RunningId(o2::detectors::DetID::nDetectors, -1);
+  o2::fv0::Detector* fv0 = nullptr;
   if (isActivated("FV0")) {
-    auto* fv0 = new o2::fv0::Detector(isReadout("FV0"));
+    fv0 = new o2::fv0::Detector(isReadout("FV0"));
     run->AddModule(fv0);
     if (fv0->IsActive()) {
       detId2RunningId[fv0->GetDetId()] = 0;
     }
   }
   o2::base::Detector::setDetId2HitBitIndex(detId2RunningId);
+  return fv0;
 }
 
 } // namespace
@@ -160,7 +165,7 @@ int main(int argc, char* argv[])
   TGeoManager::SetDefaultUnits(TGeoManager::kRootUnits);
   TGeoManager::LockDefaultUnits(lock);
 
-  buildGeometry(run);
+  auto fv0 = buildGeometry(run);
 
   // From Generators/src/GeneratorFactory.cxx, generator "boxgen".
   auto primGen = new o2::eventgen::PrimaryGenerator();
@@ -171,6 +176,12 @@ int main(int argc, char* argv[])
   run->SetGenerator(primGen);
 
   run->Init();
+#ifdef FLATSIM_NATIVE
+  // T7a: native Geant4 user actions; no VMC, geant4_vmc or FairRoot dispatch per event.
+  flatsim::native::install(run, fv0, primGen);
+#else
+  (void)fv0;
+#endif
   timer.Stop();
   FairSystemInfo sysinfo;
   LOG(info) << "Init: Real time " << timer.RealTime() << " s, CPU time " << timer.CpuTime() << " s";

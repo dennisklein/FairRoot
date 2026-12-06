@@ -33,6 +33,7 @@ else()
   set(g4_static_hook "")
 endif()
 option(FLATSIM_FLAT "fv0sim writes hits and tracks as raw bytes, not with ROOT I/O (T6)" OFF)
+option(FLATSIM_NATIVE "fv0sim: native Geant4 user actions, no VMC or FairRoot dispatch per event (T7a)" OFF)
 option(FLATSIM_FAST_FIELD "Field map: flat Chebyshev term sums and no atan2/sincos field rotation (T8)" OFF)
 set(FLATSIM_SHARED_LDFLAGS "" CACHE STRING
   "Extra linker flags for the shared libraries of all packages, for example -Wl,-Bsymbolic-functions (T2a)")
@@ -161,4 +162,5 @@ flatsim_package(o2 SOURCE_DIR "${CMAKE_SOURCE_DIR}/cmake/o2"
   -DFLATSIM_HARNESS_DIR=${CMAKE_SOURCE_DIR}/harness
   -DFLATSIM_STATIC=${FLATSIM_STATIC}
   -DFLATSIM_FLAT=${FLATSIM_FLAT}
-  -DFLATSIM_FAST_FIELD=${FLATSIM_FAST_FIELD})
+  -DFLATSIM_FAST_FIELD=${FLATSIM_FAST_FIELD}
+  -DFLATSIM_NATIVE=${FLATSIM_NATIVE})

@@ -54,6 +54,14 @@ class Detector : public o2::base::DetImpl<Detector>
   /// This method is called for each step during simulation (see FairMCApplication::Stepping())
   Bool_t ProcessHits(FairVolume* v = nullptr) override;
 
+  /// The body of ProcessHits on one step. MC is TVirtualMC, or a native
+  /// Geant4 step view with the same query methods (flatsim T7). The
+  /// definition is in FV0Simulation/DetectorStep.h.
+  template <typename MC>
+  bool processStep(const MC& mc);
+
+  const Geometry* getGeometry() const { return mGeometry; }
+
   // ------------------------------------------------------------------
 
   /// Registers the produced collections in FAIRRootManager

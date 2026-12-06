@@ -95,6 +95,22 @@ class Geometry
   /// \return The ID of the current scintillator cell during simulation.
   int getCurrentCellId(const TVirtualMC* fMC) const;
 
+  /// Cell id from the copy numbers of the current volume (ring), its mother
+  /// (sector) and grandmother (half). MC is TVirtualMC or a native Geant4 step
+  /// view with the same CurrentVolOffID query (flatsim T7).
+  template <typename MC>
+  static int cellId(const MC& mc)
+  {
+    int detectorHalfID = -1;
+    int sectorID = -1;
+    int ringID = -1;
+    mc.CurrentVolOffID(2, detectorHalfID);
+    mc.CurrentVolOffID(1, sectorID);
+    mc.CurrentVolOffID(0, ringID);
+    sectorID += detectorHalfID * sNumberOfCellSectors;
+    return sectorID + 8 * ringID;
+  }
+
   /// Get the names of all the sensitive volumes of the geometry.
   /// \return The names of all the sensitive volumes of the geometry.
   const std::vector<std::string>& getSensitiveVolumeNames() const { return mSensitiveVolumeNames; };

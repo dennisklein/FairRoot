@@ -13,6 +13,7 @@
 #define ALICEO2_BASE_TRACKREFERENCE_H_
 
 #include <TVirtualMC.h>
+#include <utility>
 #include <ostream>
 #include "Rtypes.h" // for TrackReference::Class, ClassDef, etc
 #include "TMath.h"  // for Pi, Sqrt, ATan2, Cos, Sin, ACos
@@ -33,7 +34,10 @@ struct SimTrackStatus {
     kTrackNew = 0x1 << 6
   };
   SimTrackStatus() = default;
-  SimTrackStatus(const TVirtualMC& vmc)
+  // A template on the step source: TVirtualMC, or a native Geant4 step view
+  // with the same query methods (flatsim T7).
+  template <typename MC, typename = decltype(std::declval<const MC&>().IsTrackEntering())>
+  SimTrackStatus(const MC& vmc)
   {
     // This is quite annoying since every single call
     // is virtual
@@ -96,7 +100,8 @@ class TrackReference
 
   TrackReference(float x, float y, float z, float px, float py, float pz, float length, float tof, int trackID,
                  int detlabel);
-  TrackReference(const TVirtualMC& vmc, int detlabel);
+  template <typename MC>
+  TrackReference(const MC& vmc, int detlabel);
 
   /// Default Destructor
   ~TrackReference() = default;
@@ -200,7 +205,8 @@ inline TrackReference::TrackReference(float x, float y, float z, float px, float
 // less performant than other constructor since
 // potentially duplicated virtual function calls (already used in the
 // stepping functions)
-inline TrackReference::TrackReference(TVirtualMC const& vmc, int detlabel) : mStatus(vmc)
+template <typename MC>
+inline TrackReference::TrackReference(MC const& vmc, int detlabel) : mStatus(vmc)
 {
   float x, y, z;
   float px, py, pz, e;

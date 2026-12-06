@@ -22,6 +22,7 @@
 #include <FairRootManager.h>
 #include <FairVolume.h>
 #include "FV0Simulation/Detector.h"
+#include "FV0Simulation/DetectorStep.h"
 #include "Framework/Logger.h"
 #include "DetectorsBase/Stack.h"
 #include "FV0Base/Geometry.h"
@@ -79,66 +80,7 @@ void Detector::InitializeO2Detector()
 Bool_t Detector::ProcessHits(FairVolume* v)
 {
   // This method is called from the MC stepping
-
-  if (fMC->IsTrackEntering() && !fMC->IsNewTrack() && fMC->TrackCharge() != 0) { // one reference per charged particle, first entry from outside
-    auto o2stack = static_cast<o2::data::Stack*>(fMC->GetStack());
-    if (o2stack->GetCurrentTrackNumber() != mTrackRefLastTrackID) {
-      mTrackRefLastTrackID = o2stack->GetCurrentTrackNumber();
-      o2stack->addTrackReference(o2::TrackReference(*fMC, GetDetId()));
-    }
-  }
-  // Track only charged particles and photons
-  bool isPhotonTrack = false;
-  Int_t particlePdg = fMC->TrackPid();
-  if (particlePdg == 22) { // If particle is standard PDG photon
-    isPhotonTrack = true;
-  }
-  if (!(isPhotonTrack || fMC->TrackCharge())) {
-    return kFALSE;
-  }
-
-  // Check track status to define when hit is started and when it is stopped
-  bool startHit = false, stopHit = false;
-  if ((fMC->IsTrackEntering()) || (fMC->IsTrackInside() && !mTrackData.mHitStarted)) {
-    startHit = true;
-  } else if ((fMC->IsTrackExiting() || fMC->IsTrackOut() || fMC->IsTrackStop())) {
-    stopHit = true;
-  }
-
-  // Increment energy loss at all steps except entrance
-  if (!startHit) {
-    mTrackData.mEnergyLoss += fMC->Edep();
-  }
-
-  // Track is entering or created in the volume
-  // Start registering new hit, defined as the combination of all the steps from a given particle
-  if (startHit) {
-    mTrackData.mHitStarted = true;
-    mTrackData.mEnergyLoss = 0.;
-    fMC->TrackMomentum(mTrackData.mMomentumStart);
-    fMC->TrackPosition(mTrackData.mPositionStart);
-  }
-
-  // Track is exiting or stopped within the volume, finalize recording of this hit and save it
-  if (stopHit) {
-    TLorentzVector positionStop;
-    fMC->TrackPosition(positionStop);
-    Int_t trackID = fMC->GetStack()->GetCurrentTrackNumber();
-
-    // Get unique ID of the detector cell (sensitive volume)
-    Int_t cellId = mGeometry->getCurrentCellId(fMC);
-
-    math_utils::Point3D<float> posStart(mTrackData.mPositionStart.X(), mTrackData.mPositionStart.Y(), mTrackData.mPositionStart.Z());
-    math_utils::Point3D<float> posStop(positionStop.X(), positionStop.Y(), positionStop.Z());
-    math_utils::Vector3D<float> momStart(mTrackData.mMomentumStart.Px(), mTrackData.mMomentumStart.Py(), mTrackData.mMomentumStart.Pz());
-    addHit(trackID, cellId, posStart, posStop, momStart,
-           mTrackData.mMomentumStart.E(), positionStop.T(),
-           mTrackData.mEnergyLoss, particlePdg);
-  } else {
-    return kFALSE; // do noting more
-  }
-
-  return kTRUE;
+  return processStep(*fMC);
 }
 
 void Detector::Register()
