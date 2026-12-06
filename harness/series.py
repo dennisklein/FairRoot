@@ -7,7 +7,7 @@ robin: seed 1 on every build, then seed 2 on every build, and so on, plus
 the 1-event runs for the fixed cost. Every build sees the same drift.
 
 Usage:
-  series.py --out results/series-<name> --seeds 101-105 --events 1000 \\
+  series.py --out results/series-<name> --seeds 101-105 --events 1000 [--bench emc] \\
             baseline=/home/user/build/stage t1a=/home/user/build-isa/stage ...
             g4nav=/home/user/build-static/stage@G4.navmode=1
 
@@ -16,7 +16,6 @@ CPU time per event (CPU time minus the fixed cost, divided by events - 1).
 """
 import argparse
 import csv
-import hashlib
 import os
 import statistics
 import subprocess
@@ -33,6 +32,7 @@ def main():
     ap.add_argument("--seeds", default="101-105")
     ap.add_argument("--events", type=int, default=1000)
     ap.add_argument("--fixed-runs", type=int, default=3)
+    ap.add_argument("--bench", choices=sorted(harness.BENCHES), default="fv0")
     args = ap.parse_args()
 
     builds, extra = [], {}
@@ -53,7 +53,7 @@ def main():
     def one(label, prefix, seed, events):
         work = os.path.join(args.out, label, "work")
         return harness.run_one(os.path.abspath(prefix), envs[label], work, seed, events,
-                               False, harness.FIELD_KG, extra[label])
+                               False, harness.FIELD_KG, extra[label], args.bench)
 
     for i in range(max(len(seed_list), args.fixed_runs)):
         for label, prefix in builds:
@@ -63,9 +63,10 @@ def main():
                 s = seed_list[i]
                 r = one(label, prefix, s, args.events)
                 dump = os.path.join(args.out, label, "physics", f"seed{s}")
-                subprocess.run([f"{prefix}/bin/fv0dump", harness.sim_output(os.path.join(args.out, label, "work"), s), dump],
+                subprocess.run([harness.program(prefix, "simdump"),
+                                harness.sim_output(os.path.join(args.out, label, "work"), s), dump],
                                env=envs[label], check=True)
-                r["hits_sha1"] = hashlib.sha1(open(dump + ".hits.csv", "rb").read()).hexdigest()[:12]
+                r["hits_sha1"] = harness.dump_hash(dump)
                 rows[label].append(r)
                 print(f"{label} seed {s}: cpu {r['cpu_s']} s", flush=True)
 

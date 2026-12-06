@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Physics-equality gate of the flatsim harness.
 
-Compares the FV0 observables of a candidate build with a reference build.
-Each input is a directory with the fv0dump CSV files of several runs
-(seed<N>.hits.csv, seed<N>.events.csv). The two samples must come from
+Compares the FV0 and EMCAL observables of a candidate build with a
+reference build. Each input is a directory with the simdump CSV files of
+several runs (seed<N>.events.csv, seed<N>.hits.csv and, with EMCAL,
+seed<N>.emchits.csv). Tests of a detector without hits are left out. The two samples must come from
 different seeds, so that they are statistically independent.
 
 Event observables are independent from event to event, so the script
@@ -33,12 +34,14 @@ import sys
 import numpy as np
 
 
-def read(directory, kind):
+def read(directory, kind, optional=False):
     """Rows of all seeds. The directory is a result of run.py or its physics/ subdirectory."""
     if os.path.isdir(os.path.join(directory, "physics")):
         directory = os.path.join(directory, "physics")
     paths = sorted(glob.glob(os.path.join(directory, f"seed*.{kind}.csv")))
     if not paths:
+        if optional:
+            return []
         sys.exit(f"no seed*.{kind}.csv in {directory}")
     rows = []
     for path in paths:
@@ -200,6 +203,16 @@ def perm_chi2(categories, hit_event, is_ref, n, rng, min_expected=5.0, batch=256
     return c0[0], ndf, (exceed + 1) / (n + 1)
 
 
+def emcal_supermodule(cell):
+    """Supermodule of an EMCAL absolute cell ID: 10 full (1152 cells), 2 one-third (384)
+    and then the DCal two-third (768) supermodules."""
+    if cell < 11520:
+        return cell // 1152
+    if cell < 12288:
+        return 10 + (cell - 11520) // 384
+    return 12 + (cell - 12288) // 768
+
+
 def counts(rows, key):
     c = {}
     for r in rows:
@@ -228,35 +241,54 @@ def main():
 
     ref_e, can_e = read(args.reference, "events"), read(args.candidate, "events")
     ref_h, can_h = read(args.reference, "hits"), read(args.candidate, "hits")
+    ref_m, can_m = read(args.reference, "emchits", True), read(args.candidate, "emchits", True)
     tests = []
 
-    for key in ["nhits", "edep", "ntracks", "nrefs"]:
+    def hit_tests(prefix, ref, can, ks_keys, cat_keys):
+        is_ref, hit_event = event_index(ref_e, can_e, ref, can)
+        for key in ks_keys:
+            sel = np.array([r[key] is not None for r in ref + can])
+            a = [r[key] for r in ref if r[key] is not None]
+            b = [r[key] for r in can if r[key] is not None]
+            d, p = perm_ks(np.array(a + b), hit_event[sel], is_ref, args.permutations, rng)
+            tests.append({"observable": f"{prefix}.{key}", "test": "KS perm", "stat": d, "p": p,
+                          "ref_mean": mean_err(a), "cand_mean": mean_err(b)})
+        for key in cat_keys:
+            cats = np.array([int(r[key]) for r in ref + can])
+            chi2, ndf, p = perm_chi2(cats, hit_event, is_ref, args.permutations, rng)
+            tests.append({"observable": f"{prefix}.{key}", "test": f"chi2 perm/ndf={ndf}", "stat": chi2, "p": p})
+
+    event_keys = ["ntracks", "nrefs"]
+    if ref_h or can_h:
+        event_keys = ["nhits", "edep"] + event_keys
+    if ref_m or can_m:
+        event_keys += ["emc_nhits", "emc_edep"]
+    for key in event_keys:
         a, b = [r[key] for r in ref_e], [r[key] for r in can_e]
         d, p = ks_2samp(a, b)
         tests.append({"observable": f"event.{key}", "test": "KS", "stat": d, "p": p,
                       "ref_mean": mean_err(a), "cand_mean": mean_err(b)})
-    for r in ref_h + can_h:
-        r["r"] = math.hypot(r["x"], r["y"])
-    is_ref, hit_event = event_index(ref_e, can_e, ref_h, can_h)
-    for r in ref_h + can_h:
-        r["dphi_prim"] = r["dphi"] if r["primary"] == 1 else None
-        r["dr_prim"] = r["dr"] if r["primary"] == 1 else None  # primaries: the bending is clean
-    for key in ["edep", "t", "r", "z", "e", "dphi_prim", "dr_prim"]:
-        sel = np.array([r[key] is not None for r in ref_h + can_h])
-        a = [r[key] for r in ref_h if r[key] is not None]
-        b = [r[key] for r in can_h if r[key] is not None]
-        d, p = perm_ks(np.array(a + b), hit_event[sel], is_ref, args.permutations, rng)
-        tests.append({"observable": f"hit.{key}", "test": "KS perm", "stat": d, "p": p,
-                      "ref_mean": mean_err(a), "cand_mean": mean_err(b)})
-    for key in ["cell", "pdg", "primary"]:
-        cats = np.array([int(r[key]) for r in ref_h + can_h])
-        chi2, ndf, p = perm_chi2(cats, hit_event, is_ref, args.permutations, rng)
-        tests.append({"observable": f"hit.{key}", "test": f"chi2 perm/ndf={ndf}", "stat": chi2, "p": p})
+
+    # FV0
+    if ref_h or can_h:
+        for r in ref_h + can_h:
+            r["r"] = math.hypot(r["x"], r["y"])
+            r["dphi_prim"] = r["dphi"] if r["primary"] == 1 else None
+            r["dr_prim"] = r["dr"] if r["primary"] == 1 else None  # primaries: the bending is clean
+        hit_tests("hit", ref_h, can_h, ["edep", "t", "r", "z", "e", "dphi_prim", "dr_prim"],
+                  ["cell", "pdg", "primary"])
+
+    # EMCAL: the shower (edep, time, position) and the cells it hits.
+    if ref_m or can_m:
+        for r in ref_m + can_m:
+            r["phi"] = math.atan2(r["y"], r["x"])
+            r["sm"] = emcal_supermodule(int(r["cell"]))
+        hit_tests("emc", ref_m, can_m, ["edep", "t", "z", "phi", "e0"], ["sm", "cell", "primary"])
 
     threshold = args.alpha / len(tests)
     passed = all(t["p"] > threshold for t in tests)
-    print(f"reference: {len(ref_e)} events, {len(ref_h)} hits; "
-          f"candidate: {len(can_e)} events, {len(can_h)} hits")
+    print(f"reference: {len(ref_e)} events, {len(ref_h)} FV0 hits, {len(ref_m)} EMCAL hits; "
+          f"candidate: {len(can_e)} events, {len(can_h)} FV0 hits, {len(can_m)} EMCAL hits")
     print(f"{'observable':16s} {'test':14s} {'stat':>10s} {'p':>9s}  ref mean / cand mean")
     for t in tests:
         flag = "" if t["p"] > threshold else "  <-- FAIL"

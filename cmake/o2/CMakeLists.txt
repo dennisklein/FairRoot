@@ -1,4 +1,4 @@
-# Build of the imported O2 subset and of the fv0sim program.
+# Build of the imported O2 subset and of the flatsim program.
 #
 # The upstream O2 build needs many packages that the FV0 simulation does
 # not use. This project builds only the imported files, with the upstream
@@ -10,11 +10,11 @@ set(O2_SOURCE_DIR "" CACHE PATH "Imported O2 sources (extern/o2)")
 set(FAIRMQ_SOURCE_DIR "" CACHE PATH "Imported FairMQ headers (extern/fairmq)")
 set(RAPIDJSON_SOURCE_DIR "" CACHE PATH "Imported RapidJSON (extern/rapidjson)")
 set(MSGSL_SOURCE_DIR "" CACHE PATH "Imported Microsoft GSL (extern/ms_gsl)")
-set(FLATSIM_APP_DIR "" CACHE PATH "Directory of fv0sim.cxx")
+set(FLATSIM_APP_DIR "" CACHE PATH "Directory of flatsim.cxx")
 set(FLATSIM_HARNESS_DIR "" CACHE PATH "Directory of the harness tools")
 option(FLATSIM_STATIC "Static O2 libraries, linked whole into the programs (T2b)" OFF)
-option(FLATSIM_FLAT "fv0sim writes hits and tracks as raw bytes, not with ROOT I/O (T6)" OFF)
-option(FLATSIM_NATIVE "fv0sim: native Geant4 user actions, no VMC or FairRoot dispatch per event (T7a)" OFF)
+option(FLATSIM_FLAT "flatsim writes hits and tracks as raw bytes, not with ROOT I/O (T6)" OFF)
+option(FLATSIM_NATIVE "flatsim: native Geant4 user actions, no VMC or FairRoot dispatch per event (T7a)" OFF)
 option(FLATSIM_FAST_FIELD "Field map: flat Chebyshev term sums and no atan2/sincos field rotation (T8)" OFF)
 if(FLATSIM_FAST_FIELD)
   # For all O2 code: the field map headers are inline. The class layout does not depend on it.
@@ -33,8 +33,9 @@ find_package(Geant4 CONFIG REQUIRED)
 if(FLATSIM_STATIC)
   include("${CMAKE_CURRENT_SOURCE_DIR}/../hooks/geant4-static-aliases.cmake")
 endif()
-# geant4_vmc links VGM (Geant4 native navigation, T5a).
-find_package(VGM CONFIG REQUIRED)
+# geant4_vmc built with VGM (Geant4 native navigation, T5a) links it. Builds
+# from before T5a have a geant4_vmc without VGM.
+find_package(VGM CONFIG QUIET)
 find_package(Geant4VMC CONFIG REQUIRED)
 find_package(Pythia8 CONFIG REQUIRED)
 find_package(FairLogger CONFIG REQUIRED)
@@ -124,9 +125,9 @@ endif()
 # Upstream compiles the FairRoot copy with warnings off.
 target_compile_options(O2FairRootBase PRIVATE -w)
 
-add_executable(fv0sim "${FLATSIM_APP_DIR}/fv0sim.cxx")
+add_executable(flatsim "${FLATSIM_APP_DIR}/flatsim.cxx")
 # The upstream library dependencies pass through libraries that this build
-# does not have, so fv0sim links all O2 libraries directly.
+# does not have, so flatsim links all O2 libraries directly.
 get_property(o2_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 list(FILTER o2_targets INCLUDE REGEX "^O2")
 if(FLATSIM_STATIC)
@@ -137,35 +138,35 @@ if(FLATSIM_STATIC)
   # WHOLE_ARCHIVE feature is not allowed; explicit linker options are.
   set(whole_archives ${o2_targets} VMCLibrary ${Geant4VMC_LIBRARIES})
   list(TRANSFORM whole_archives REPLACE "(.+)" "$<TARGET_FILE:\\1>")
-  target_compile_definitions(fv0sim PRIVATE FLATSIM_STATIC)
-  target_link_options(fv0sim PRIVATE LINKER:--whole-archive ${whole_archives} LINKER:--no-whole-archive)
-  target_link_libraries(fv0sim PRIVATE ${o2_targets})
+  target_compile_definitions(flatsim PRIVATE FLATSIM_STATIC)
+  target_link_options(flatsim PRIVATE LINKER:--whole-archive ${whole_archives} LINKER:--no-whole-archive)
+  target_link_libraries(flatsim PRIVATE ${o2_targets})
 else()
   list(REMOVE_ITEM o2_targets O2G4Setup)
-  target_link_libraries(fv0sim PRIVATE ${o2_targets})
+  target_link_libraries(flatsim PRIVATE ${o2_targets})
 endif()
 if(FLATSIM_FLAT)
-  target_compile_definitions(fv0sim PRIVATE FLATSIM_FLAT)
+  target_compile_definitions(flatsim PRIVATE FLATSIM_FLAT)
 endif()
 if(FLATSIM_NATIVE)
-  target_compile_definitions(fv0sim PRIVATE FLATSIM_NATIVE)
+  target_compile_definitions(flatsim PRIVATE FLATSIM_NATIVE)
   # geant4_vmc computes each quantity in its own function, so no
   # multiply-add crosses a function boundary. The native actions inline
   # these functions into the O2 code; without contraction the results stay
   # bit-identical.
-  target_compile_options(fv0sim PRIVATE -ffp-contract=off)
+  target_compile_options(flatsim PRIVATE -ffp-contract=off)
 endif()
-install(TARGETS fv0sim RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS flatsim RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 # Harness tool: reads the simulation output through ROOT I/O only.
-add_executable(fv0dump "${FLATSIM_HARNESS_DIR}/fv0dump.cxx")
+add_executable(simdump "${FLATSIM_HARNESS_DIR}/simdump.cxx")
 if(FLATSIM_STATIC)
-  target_link_options(fv0dump PRIVATE LINKER:--whole-archive ${whole_archives} LINKER:--no-whole-archive)
-  target_link_libraries(fv0dump PRIVATE ${o2_targets})
+  target_link_options(simdump PRIVATE LINKER:--whole-archive ${whole_archives} LINKER:--no-whole-archive)
+  target_link_libraries(simdump PRIVATE ${o2_targets})
 else()
-  target_link_libraries(fv0dump PRIVATE DataFormatsFV0 SimulationDataFormat)
+  target_link_libraries(simdump PRIVATE DataFormatsFV0 EMCALBase SimulationDataFormat)
 endif()
-install(TARGETS fv0dump RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS simdump RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 # Harness tool: speed and equality of the field map evaluation (T8).
 add_executable(fieldbench "${FLATSIM_HARNESS_DIR}/fieldbench.cxx")
@@ -200,6 +201,7 @@ install(FILES "${O2_SOURCE_DIR}/Detectors/gconfig/g4config.in" DESTINATION "${sh
 install(DIRECTORY "${O2_SOURCE_DIR}/Detectors/gconfig/data" DESTINATION "${share}/Detectors/gconfig")
 install(DIRECTORY "${O2_SOURCE_DIR}/Common/maps" DESTINATION "${share}/Common")
 install(DIRECTORY "${O2_SOURCE_DIR}/Detectors/FIT/FV0/simulation/data" DESTINATION "${share}/Detectors/FV0/simulation")
+install(DIRECTORY "${O2_SOURCE_DIR}/Detectors/EMCAL/simulation/data" DESTINATION "${share}/Detectors/EMC/simulation")
 install(DIRECTORY "${O2_SOURCE_DIR}/Detectors/Passive/data" DESTINATION "${share}/Detectors/Passive/simulation")
 install(FILES "${O2_SOURCE_DIR}/run/o2simdefaultdetectorlist.json" DESTINATION "${share}/config")
 install(FILES "${O2_SOURCE_DIR}/Generators/share/pythia8/decays/base.cfg" DESTINATION "${share}/Generators/pythia8/decays")

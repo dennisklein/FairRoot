@@ -11,6 +11,7 @@ set(O2_INCLUDE_DIRS
   ${O2_SOURCE_DIR}/DataFormats/Calibration/include
   ${O2_SOURCE_DIR}/DataFormats/Detectors/CTP/include
   ${O2_SOURCE_DIR}/DataFormats/Detectors/Common/include
+  ${O2_SOURCE_DIR}/DataFormats/Detectors/EMCAL/include
   ${O2_SOURCE_DIR}/DataFormats/Detectors/FIT/FV0/include
   ${O2_SOURCE_DIR}/DataFormats/Headers/include
   ${O2_SOURCE_DIR}/DataFormats/Parameters/include
@@ -19,6 +20,8 @@ set(O2_INCLUDE_DIRS
   ${O2_SOURCE_DIR}/DataFormats/simulation/include
   ${O2_SOURCE_DIR}/Detectors/3rdparty/FairRootBase/include
   ${O2_SOURCE_DIR}/Detectors/Base/include
+  ${O2_SOURCE_DIR}/Detectors/EMCAL/base/include
+  ${O2_SOURCE_DIR}/Detectors/EMCAL/simulation/include
   ${O2_SOURCE_DIR}/Detectors/FIT/FV0/base/include
   ${O2_SOURCE_DIR}/Detectors/FIT/FV0/simulation/include
   ${O2_SOURCE_DIR}/Detectors/FastSim/include
@@ -158,6 +161,20 @@ o2_library(FV0Simulation
   SOURCES src/Detector.cxx
   DEPENDS SimulationDataFormat Framework FV0Base DataFormatsFV0
   DICTIONARY include/FV0Simulation/Detector.h
+)
+
+o2_library(EMCALBase
+  DIR Detectors/EMCAL/base
+  SOURCES src/Geometry.cxx src/Hit.cxx src/ShishKebabTrd1Module.cxx
+  DEPENDS CommonDataFormat MathUtils SimulationDataFormat
+  DICTIONARY include/EMCALBase/GeometryBase.h include/EMCALBase/Geometry.h include/EMCALBase/Hit.h include/EMCALBase/ShishKebabTrd1Module.h
+)
+
+o2_library(EMCALSimulation
+  DIR Detectors/EMCAL/simulation
+  SOURCES src/Detector.cxx src/SimParam.cxx src/SpaceFrame.cxx
+  DEPENDS EMCALBase DetectorsBase SimConfig SimulationDataFormat
+  DICTIONARY include/EMCALSimulation/Detector.h include/EMCALSimulation/SpaceFrame.h include/EMCALSimulation/SimParam.h
 )
 
 o2_library(SimSetup

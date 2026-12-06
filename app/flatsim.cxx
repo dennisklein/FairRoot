@@ -1,4 +1,4 @@
-// fv0sim: single-process O2 simulation of the FV0 detector.
+// flatsim: single-process O2 simulation of the FV0 and EMCAL detectors.
 //
 // This program is a reduced copy of the O2 program o2-sim-serial
 // (run/o2sim.cxx, macro/o2sim.C and macro/build_geometry.C of AliceO2).
@@ -6,17 +6,18 @@
 // the parts that do not affect the transport:
 //  - CCDB access, GRP objects, alignment and the hit file migration
 //    (the magnetic field comes from the command line, as with --field <kG>),
-//  - all modules other than CAVE, PIPE and FV0,
+//  - all modules other than CAVE, PIPE, EMC and FV0,
 //  - all event generators other than the box generator.
 //
 // The command line options are the o2-sim options, for example:
-//   fv0sim -m CAVE PIPE FV0 -e TGeant4 -g boxgen -n 100 --seed 1 \
+//   flatsim -m CAVE PIPE FV0 -e TGeant4 -g boxgen -n 100 --seed 1 \
 //          --configKeyValues "BoxGun.pdg=211;BoxGun.eta[0]=2.2;BoxGun.eta[1]=5.1"
 
 #include <CommonUtils/ConfigurableParam.h>
 #include <CommonUtils/RngHelper.h>
 #include <DetectorsPassive/Cave.h>
 #include <DetectorsPassive/Pipe.h>
+#include <EMCALSimulation/Detector.h>
 #include <FV0Simulation/Detector.h>
 #include <Field/MagneticField.h>
 #include <Generators/BoxGenerator.h>
@@ -80,8 +81,14 @@ bool isReadout(std::string const& name)
   return std::find(readout.begin(), readout.end(), name) != readout.end();
 }
 
-// From macro/build_geometry.C, reduced to CAVE, PIPE and FV0.
-o2::fv0::Detector* buildGeometry(FairRunSim* run)
+// The readout detectors of the run.
+struct Detectors {
+  o2::emcal::Detector* emc = nullptr;
+  o2::fv0::Detector* fv0 = nullptr;
+};
+
+// From macro/build_geometry.C, reduced to CAVE, PIPE, EMC and FV0.
+Detectors buildGeometry(FairRunSim* run)
 {
   TString dir = getenv("VMCWORKDIR");
   gSystem->Setenv("GEOMPATH", (dir + "/Detectors/Geometry/").Data());
@@ -103,16 +110,24 @@ o2::fv0::Detector* buildGeometry(FairRunSim* run)
   }
   // Dense index of the active detectors, for the hit bits of the MC tracks (as in build_geometry.C).
   std::vector<int> detId2RunningId(o2::detectors::DetID::nDetectors, -1);
-  o2::fv0::Detector* fv0 = nullptr;
-  if (isActivated("FV0")) {
-    fv0 = new o2::fv0::Detector(isReadout("FV0"));
-    run->AddModule(fv0);
-    if (fv0->IsActive()) {
-      detId2RunningId[fv0->GetDetId()] = 0;
+  int runningId = 0;
+  auto addReadoutDetector = [&](o2::base::Detector* detector) {
+    run->AddModule(detector);
+    if (detector->IsActive()) {
+      detId2RunningId[detector->GetDetId()] = runningId++;
     }
+  };
+  Detectors dets;
+  if (isActivated("EMC")) {
+    dets.emc = new o2::emcal::Detector(isReadout("EMC"));
+    addReadoutDetector(dets.emc);
+  }
+  if (isActivated("FV0")) {
+    dets.fv0 = new o2::fv0::Detector(isReadout("FV0"));
+    addReadoutDetector(dets.fv0);
   }
   o2::base::Detector::setDetId2HitBitIndex(detId2RunningId);
-  return fv0;
+  return dets;
 }
 
 } // namespace
@@ -165,7 +180,7 @@ int main(int argc, char* argv[])
   TGeoManager::SetDefaultUnits(TGeoManager::kRootUnits);
   TGeoManager::LockDefaultUnits(lock);
 
-  auto fv0 = buildGeometry(run);
+  auto dets = buildGeometry(run);
 
   // From Generators/src/GeneratorFactory.cxx, generator "boxgen".
   auto primGen = new o2::eventgen::PrimaryGenerator();
@@ -178,9 +193,12 @@ int main(int argc, char* argv[])
   run->Init();
 #ifdef FLATSIM_NATIVE
   // T7a: native Geant4 user actions; no VMC, geant4_vmc or FairRoot dispatch per event.
-  flatsim::native::install(run, fv0, primGen);
+  if (dets.emc) {
+    LOG(fatal) << "flatsim native: EMC is not supported yet";
+  }
+  flatsim::native::install(run, dets.fv0, primGen);
 #else
-  (void)fv0;
+  (void)dets;
 #endif
   timer.Stop();
   FairSystemInfo sysinfo;

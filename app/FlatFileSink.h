@@ -15,6 +15,7 @@
 #define FLATSIM_FLATFILESINK_H
 
 #include <DataFormatsFV0/Hit.h>
+#include <EMCALBase/Hit.h>
 #include <FairSink.h>
 #include <SimulationDataFormat/MCTrack.h>
 #include <SimulationDataFormat/TrackReference.h>
@@ -43,6 +44,11 @@ constexpr bool kFlatBytes = std::is_trivially_copyable_v<T>;
 template <>
 constexpr bool kFlatBytes<o2::fv0::Hit> =
   std::is_trivially_destructible_v<o2::fv0::Hit> && !std::is_polymorphic_v<o2::fv0::Hit>;
+
+// o2::emcal::Hit: the same case (position and momentum are GenVector types).
+template <>
+constexpr bool kFlatBytes<o2::emcal::Hit> =
+  std::is_trivially_destructible_v<o2::emcal::Hit> && !std::is_polymorphic_v<o2::emcal::Hit>;
 
 class FlatFileSink : public FairSink
 {
@@ -75,7 +81,7 @@ class FlatFileSink : public FairSink
   void RegisterAny(const char* name, const std::type_info& oi, const std::type_info& pi, void* obj) override
   {
     Stream s{name, pi.name(), 0, nullptr};
-    if (!bind<o2::fv0::Hit>(s, pi, obj) && !bind<o2::MCTrack>(s, pi, obj) &&
+    if (!bind<o2::fv0::Hit>(s, pi, obj) && !bind<o2::emcal::Hit>(s, pi, obj) && !bind<o2::MCTrack>(s, pi, obj) &&
         !bind<o2::TrackReference>(s, pi, obj)) {
       LOG(warn) << "FlatFileSink: no flat layout for " << name << ", not written";
       return;

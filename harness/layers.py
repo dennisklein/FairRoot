@@ -25,7 +25,7 @@ LAYERS = [
     ("geant4_vmc", re.compile(r"lib(geant4vmc|g4root|mtroot|g4vmc)\w*\.so")),
     ("VMC", re.compile(r"libVMC\w*\.so")),
     ("FairRoot", re.compile(r"libO2FairRootBase\.so")),
-    ("O2", re.compile(r"(libO2\w+\.so|/fv0sim$)")),
+    ("O2", re.compile(r"(libO2\w+\.so|/(fv0sim|flatsim)$)")),
     ("Pythia8", re.compile(r"libpythia8\.so")),
     ("ROOT", re.compile(r"lib(Core|Cling|RIO|Tree|Geom|Hist|MathCore|Matrix|Physics|EG|GenVector|Thread|Imt|Net|MultiProc|Graf|Gpad|TreePlayer|Rint|Gdml|XMLIO)\.so")),
     ("support", re.compile(r"lib(tbb|boost_|fmt|FairLogger)\w*\.so")),

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Run the FV0 benchmark for one build variant.
+"""Run a benchmark (FV0 or EMCAL) for one build variant.
 
-For each seed, the script runs fv0sim, measures time and memory, and
-writes the physics observables with fv0dump. Results go to
+For each seed, the script runs flatsim, measures time and memory, and
+writes the physics observables with simdump. Builds made before the
+rename have the programs fv0sim and fv0dump; the script uses them. Results go to
 <out>/<label>/:
   runs.csv              one line per run (times, memory, output hash)
   summary.json          fixed cost and time per event
@@ -11,7 +12,7 @@ writes the physics observables with fv0dump. Results go to
 
 Usage:
   run.py --prefix <install prefix> --label <name> --seeds 1-5 --events 1000
-         [--callgrind] [--out results]
+         [--bench fv0|emc] [--callgrind] [--out results]
 """
 import argparse
 import csv
@@ -28,17 +29,50 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# The benchmark: charged pions into the FV0 acceptance, nominal L3 field.
-SIM_ARGS = ["-m", "PIPE", "FV0", "-e", "TGeant4", "-g", "boxgen"]
+# The benchmarks. All use the nominal L3 field.
+#  fv0: charged pions into the FV0 acceptance.
+#  emc: photons into the EMCAL acceptance (electromagnetic showers).
+BENCHES = {
+    "fv0": (["-m", "PIPE", "FV0"], [
+        "BoxGun.pdg=211",
+        "BoxGun.number=10",
+        "BoxGun.eta[0]=2.2", "BoxGun.eta[1]=5.1",
+        "BoxGun.prange[0]=0.5", "BoxGun.prange[1]=10",
+        "BoxGun.phirange[0]=0", "BoxGun.phirange[1]=360",
+    ]),
+    "emc": (["-m", "PIPE", "EMC"], [
+        "BoxGun.pdg=22",
+        "BoxGun.number=5",
+        "BoxGun.eta[0]=-0.6", "BoxGun.eta[1]=0.6",
+        "BoxGun.prange[0]=1", "BoxGun.prange[1]=5",
+        "BoxGun.phirange[0]=90", "BoxGun.phirange[1]=180",
+    ]),
+}
+COMMON_ARGS = ["-e", "TGeant4", "-g", "boxgen"]
+COMMON_KV = ["align-geom.mDetectors=none"]
 FIELD_KG = "5"
-KEY_VALUES = ";".join([
-    "BoxGun.pdg=211",
-    "BoxGun.number=10",
-    "BoxGun.eta[0]=2.2", "BoxGun.eta[1]=5.1",
-    "BoxGun.prange[0]=0.5", "BoxGun.prange[1]=10",
-    "BoxGun.phirange[0]=0", "BoxGun.phirange[1]=360",
-    "align-geom.mDetectors=none",
-])
+
+
+def bench_args(bench):
+    """Command line options and --configKeyValues of a benchmark."""
+    modules, kv = BENCHES[bench]
+    return [*modules, *COMMON_ARGS], ";".join(kv + COMMON_KV)
+
+
+def program(prefix, name):
+    """Path of flatsim or simdump; fv0sim or fv0dump in builds before the rename."""
+    old = {"flatsim": "fv0sim", "simdump": "fv0dump"}[name]
+    path = f"{prefix}/bin/{name}"
+    return path if os.path.exists(path) else f"{prefix}/bin/{old}"
+
+
+def dump_hash(dump):
+    """Hash of the hit observables of one run."""
+    h = hashlib.sha1()
+    for ext in (".hits.csv", ".emchits.csv"):
+        if os.path.exists(dump + ext):
+            h.update(open(dump + ext, "rb").read())
+    return h.hexdigest()[:12]
 
 
 def seeds(spec):
@@ -61,7 +95,7 @@ def env_for(prefix):
     env["ROOT_INCLUDE_PATH"] = f"{prefix}/include"
     env["PYTHIA8DATA"] = f"{prefix}/share/Pythia8/xmldoc"
     # Static TLS reserve for the dlopened Geant4 (as SimSetup/StaticTLSReserve.h sets it). Without it,
-    # fv0sim restarts itself, and valgrind would profile only the first process.
+    # flatsim restarts itself, and valgrind would profile only the first process.
     env["GLIBC_TUNABLES"] = "glibc.rtld.optional_static_tls=32768"
     return env
 
@@ -72,9 +106,10 @@ def sim_output(work, seed):
     return flat if os.path.exists(flat) else os.path.join(work, f"seed{seed}.root")
 
 
-def run_one(prefix, env, workdir, seed, events, callgrind, field, extra_kv):
-    cmd = [f"{prefix}/bin/fv0sim", *SIM_ARGS, "--field", field, "-n", str(events), "--seed", str(seed),
-           "-o", f"seed{seed}", "--configKeyValues", ";".join(filter(None, [KEY_VALUES, extra_kv]))]
+def run_one(prefix, env, workdir, seed, events, callgrind, field, extra_kv, bench="fv0"):
+    sim_args, key_values = bench_args(bench)
+    cmd = [program(prefix, "flatsim"), *sim_args, "--field", field, "-n", str(events), "--seed", str(seed),
+           "-o", f"seed{seed}", "--configKeyValues", ";".join(filter(None, [key_values, extra_kv]))]
     if callgrind:
         cmd = ["valgrind", "--tool=callgrind", f"--callgrind-out-file=callgrind.{seed}.out",
                "--dump-instr=no", "--collect-jumps=no", *cmd]
@@ -86,7 +121,7 @@ def run_one(prefix, env, workdir, seed, events, callgrind, field, extra_kv):
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
     text = open(os.path.join(workdir, f"seed{seed}.log"), errors="replace").read()
     if rc != 0:
-        sys.exit(f"fv0sim failed for seed {seed}, see {workdir}/seed{seed}.log")
+        sys.exit(f"flatsim failed for seed {seed}, see {workdir}/seed{seed}.log")
     init = re.search(r"Init: Real time ([\d.]+) s", text)
     run = re.search(r"Run: Real time ([\d.]+) s, CPU time ([\d.]+)", text)
     return {
@@ -107,6 +142,7 @@ def main():
     ap.add_argument("--events", type=int, default=1000)
     ap.add_argument("--fixed-runs", type=int, default=3,
                     help="1-event runs that measure the fixed cost (start-up, physics tables)")
+    ap.add_argument("--bench", choices=sorted(BENCHES), default="fv0")
     ap.add_argument("--callgrind", action="store_true")
     ap.add_argument("--field", default=FIELD_KG,
                     help="field in kG; change it only to test the power of the physics gate")
@@ -125,11 +161,11 @@ def main():
 
     rows = []
     for s in seeds(args.seeds):
-        r = run_one(prefix, env, work, s, args.events, args.callgrind, args.field, args.key_values)
+        r = run_one(prefix, env, work, s, args.events, args.callgrind, args.field, args.key_values, args.bench)
         dump = os.path.join(phys, f"seed{s}")
-        subprocess.run([f"{prefix}/bin/fv0dump", sim_output(work, s), dump],
+        subprocess.run([program(prefix, "simdump"), sim_output(work, s), dump],
                        env=env, check=True)
-        r["hits_sha1"] = hashlib.sha1(open(dump + ".hits.csv", "rb").read()).hexdigest()[:12]
+        r["hits_sha1"] = dump_hash(dump)
         if args.callgrind:
             shutil.move(os.path.join(work, f"callgrind.{s}.out"), os.path.join(out, f"callgrind.{s}.out"))
         rows.append(r)
@@ -144,7 +180,7 @@ def main():
 
     # Fixed cost: runs with 1 event. Per-event time = (wall - fixed) / (events - 1).
     # CPU time is less sensitive to other load on the machine than wall time.
-    fixed_runs = [run_one(prefix, env, work, seeds(args.seeds)[0], 1, False, args.field, args.key_values)
+    fixed_runs = [run_one(prefix, env, work, seeds(args.seeds)[0], 1, False, args.field, args.key_values, args.bench)
                   for _ in range(args.fixed_runs)]
     fixed = [r["wall_s"] for r in fixed_runs]
     fixed_s = statistics.median(fixed)
@@ -152,7 +188,7 @@ def main():
     per_event = [(r["wall_s"] - fixed_s) / (r["events"] - 1) * 1e3 for r in rows]
     per_event_cpu = [(r["cpu_s"] - fixed_cpu_s) / (r["events"] - 1) * 1e3 for r in rows]
     summary = {
-        "label": args.label, "events": args.events, "seeds": len(rows),
+        "label": args.label, "bench": args.bench, "events": args.events, "seeds": len(rows),
         "fixed_s": fixed_s, "fixed_runs_s": fixed,
         "ms_per_event": statistics.mean(per_event),
         "ms_per_event_err": statistics.stdev(per_event) / len(per_event) ** 0.5 if len(per_event) > 1 else 0.0,
