@@ -1,4 +1,4 @@
-// T7a: native Geant4 user actions for fv0sim.
+// T7a: native Geant4 user actions for flatsim.
 //
 // geant4_vmc builds the Geant4 configuration at start-up (geometry, physics
 // list, cuts, field parameters). Before the first event, install() replaces
@@ -12,8 +12,8 @@
 //   TG4CachedMagneticField                   -> CachedField
 //   O2MCApplication, FairMCApplication hooks -> Engine
 //
-// FV0 gets its steps through Detector::processStep with a StepView, which
-// answers the TVirtualMC queries directly from the G4Step. Each function
+// FV0 and EMCAL get their steps through Detector::processStep with a
+// StepView, which answers the TVirtualMC queries directly from the G4Step. Each function
 // copies the arithmetic of the geant4_vmc function that it replaces, in the
 // same order, so that the random number sequence and the hits stay
 // bit-identical.
@@ -25,6 +25,8 @@
 
 #include <DetectorsBase/Detector.h>
 #include <DetectorsBase/Stack.h>
+#include <EMCALSimulation/Detector.h>
+#include <EMCALSimulation/DetectorStep.h>
 #include <FV0Simulation/Detector.h>
 #include <FV0Simulation/DetectorStep.h>
 #include <Field/MagneticField.h>
@@ -36,6 +38,7 @@
 #include <FairPrimaryGenerator.h>
 #include <FairRootManager.h>
 #include <FairRunSim.h>
+#include <FairVolume.h>
 #include <FairSink.h>
 #include <fairlogger/Logger.h>
 
@@ -49,6 +52,7 @@
 #include <TG4GeometryServices.h>
 #include <TG4ParticlesManager.h>
 #include <TG4PhysicsManager.h>
+#include <TG4SDServices.h>
 #include <TG4SpecialStackingAction.h>
 #include <TG4StackPopper.h>
 #include <TG4StepManager.h>
@@ -66,6 +70,8 @@
 #include <G4Gamma.hh>
 #include <G4HadronicParameters.hh>
 #include <G4IonTable.hh>
+#include <G4LogicalBorderSurface.hh>
+#include <G4LogicalSkinSurface.hh>
 #include <G4LogicalVolume.hh>
 #include <G4LogicalVolumeStore.hh>
 #include <G4MagneticField.hh>
@@ -123,8 +129,8 @@ inline TG4TrackInformation* trackInfo(const G4Track* track)
   return static_cast<TG4TrackInformation*>(track->GetUserInformation());
 }
 
-// The TVirtualMC queries of FV0 Detector::processStep and of the O2
-// stepping, answered from the G4Step as TG4StepManager does.
+// The TVirtualMC queries of the FV0 and EMCAL Detector::processStep and of
+// the O2 stepping, answered from the G4Step as TG4StepManager does.
 struct StepView {
   StepMode mode;
   const G4Step* step; // nullptr for kVertex
@@ -173,8 +179,8 @@ struct StepView {
   }
 
   // Energy deposit: only in normal steps. The optical photon detection case of
-  // TG4StepManager::Edep does not apply, because processStep returns before
-  // Edep for neutral particles that are not PDG photons.
+  // TG4StepManager::Edep needs an optical surface; install() checks that the
+  // geometry has none.
   double Edep() const
   {
     if (mode == StepMode::kNormal) {
@@ -241,6 +247,14 @@ struct StepView {
     etot = static_cast<float>(detot);
   }
   double TrackLength() const { return track->GetTrackLength() * kInverseLength; }
+  double TrackStep() const
+  {
+    if (mode == StepMode::kNormal) {
+      return step->GetStepLength() * kInverseLength;
+    }
+    return 0;
+  }
+  double Etot() const { return track->GetDynamicParticle()->GetTotalEnergy() * kInverseEnergy; }
   double TrackTime() const { return track->GetGlobalTime() * kInverseTime; }
 
   const G4VTouchable* touchable() const
@@ -252,21 +266,30 @@ struct StepView {
     return mode == StepMode::kBoundary ? track->GetNextVolume() : track->GetVolume();
   }
 
-  // Copy number of the off-th mother, as TG4StepManager::CurrentVolOffID with
-  // user geometry "RootToGeant4": copy number offset 0, division offset 1,
-  // and the TGeo assembly levels that VGM collapsed into one placement.
+  // VMC volume ID of a logical volume (TG4SDServices::GetVolumeID).
+  static int volumeId(G4LogicalVolume* lv) { return TG4SDServices::Instance()->GetVolumeID(lv); }
+
+  // Volume ID and copy number of the current volume and of the off-th mother,
+  // as TG4StepManager::CurrentVolID and CurrentVolOffID with user geometry
+  // "RootToGeant4": copy number offset 0, division offset 1, and the TGeo
+  // assembly levels that VGM collapsed into one placement.
   static constexpr int kCopyNoOffset = 0;
   static constexpr int kDivisionCopyNoOffset = 1;
+
+  int CurrentVolID(int& copyNo) const
+  {
+    G4VPhysicalVolume* pv = volume();
+    copyNo = pv->GetCopyNo() + kCopyNoOffset;
+    if (pv->IsParameterised() || pv->IsReplicated()) {
+      copyNo += kDivisionCopyNoOffset;
+    }
+    return volumeId(pv->GetLogicalVolume());
+  }
 
   int CurrentVolOffID(int off, int& copyNo) const
   {
     if (off == 0) {
-      G4VPhysicalVolume* pv = volume();
-      copyNo = pv->GetCopyNo() + kCopyNoOffset;
-      if (pv->IsParameterised() || pv->IsReplicated()) {
-        copyNo += kDivisionCopyNoOffset;
-      }
-      return 0;
+      return CurrentVolID(copyNo);
     }
     const G4VTouchable* t = touchable();
     // TG4StepManager::GetOffLevel
@@ -287,7 +310,7 @@ struct StepView {
         const G4int component = levels.fNames.empty() ? -1 : nofLevels - 1 - remaining;
         const G4int encoded = (component >= 0 && component < G4int(levels.fCopyNos.size())) ? levels.fCopyNos[component] : -1;
         copyNo = (encoded >= 0 ? encoded : pv->GetCopyNo()) + kCopyNoOffset;
-        return 0;
+        return volumeId(pv->GetLogicalVolume());
       }
       crossedAssembly = crossedAssembly || nofLevels > 1;
       remaining -= nofLevels;
@@ -303,9 +326,9 @@ struct StepView {
       if (mother->IsParameterised() || mother->IsReplicated()) {
         copyNo += kDivisionCopyNoOffset;
       }
-    } else {
-      copyNo = 0;
+      return volumeId(mother->GetLogicalVolume());
     }
+    copyNo = 0;
     return 0;
   }
 };
@@ -316,6 +339,8 @@ class Engine
 {
  public:
   o2::data::Stack* stack = nullptr;
+  // The readout detectors, in the order of FairRunSim::AddModule.
+  o2::emcal::Detector* emc = nullptr;
   o2::fv0::Detector* fv0 = nullptr;
   o2::dataformats::MCEventHeader* header = nullptr;
   FairPrimaryGenerator* generator = nullptr;
@@ -334,13 +359,28 @@ class Engine
   bool saveCurrentEvent = true;
   std::vector<int> primaryParticleIds;
 
-  // FV0 sensitive logical volumes, by G4LogicalVolume::GetInstanceID()
+  // The detector of each sensitive logical volume, by G4LogicalVolume::GetInstanceID()
+  enum Owner : char { kNone = 0,
+                      kEMC,
+                      kFV0 };
   std::vector<char> sensitive;
 
-  bool isSensitive(const G4VPhysicalVolume* pv) const
+  Owner ownerOf(const G4VPhysicalVolume* pv) const
   {
     const int id = pv->GetLogicalVolume()->GetInstanceID();
-    return id >= 0 && id < int(sensitive.size()) && sensitive[id];
+    return id >= 0 && id < int(sensitive.size()) ? Owner(sensitive[id]) : kNone;
+  }
+
+  // Calls f for each readout detector, in the order of FairRunSim::AddModule.
+  template <typename F>
+  void forEach(F&& f)
+  {
+    if (emc) {
+      f(*emc);
+    }
+    if (fv0) {
+      f(*fv0);
+    }
   }
 
   int pdgOf(const G4ParticleDefinition* particle)
@@ -365,8 +405,8 @@ class Engine
     return mc;
   }
 
-  // O2MCApplicationBase::Stepping, then FairMCApplication::Stepping with FV0
-  // as the only active detector.
+  // O2MCApplicationBase::Stepping, then FairMCApplication::Stepping with EMCAL
+  // and FV0 as the active detectors.
   void stepping(const StepView& v)
   {
     stepCounter++;
@@ -397,15 +437,22 @@ class Engine
       }
     }
 
-    if (isSensitive(v.volume())) {
-      fv0->processStep(v);
+    switch (ownerOf(v.volume())) {
+      case kEMC:
+        emc->processStep(v, StepView::volumeId(v.volume()->GetLogicalVolume()));
+        break;
+      case kFV0:
+        fv0->processStep(v);
+        break;
+      case kNone:
+        break;
     }
   }
 
   // O2MCApplicationBase::BeginEvent
   void beginEvent()
   {
-    fv0->BeginEvent();
+    forEach([](auto& d) { d.BeginEvent(); });
     stack->setMCEventStats(&header->getMCEventStats());
     stepCounter = 0;
     longestTrackTime = 0;
@@ -426,22 +473,31 @@ class Engine
 
     stack->FillTrackArray();
     stack->UpdateTrackIndex(&detectors);
-    fv0->FinishEvent();
+    forEach([](auto& d) { d.FinishEvent(); });
     if (saveCurrentEvent) {
       sink->Fill();
     } else {
       saveCurrentEvent = true;
     }
-    fv0->EndOfEvent();
+    forEach([](auto& d) { d.EndOfEvent(); });
     stack->Reset();
   }
 
-  void beginPrimary() { fv0->BeginPrimary(); }
-  void preTrack() { fv0->PreTrack(); }
-  void postTrack() { fv0->PostTrack(); }
+  void beginPrimary()
+  {
+    forEach([](auto& d) { d.BeginPrimary(); });
+  }
+  void preTrack()
+  {
+    forEach([](auto& d) { d.PreTrack(); });
+  }
+  void postTrack()
+  {
+    forEach([](auto& d) { d.PostTrack(); });
+  }
   void finishPrimary()
   {
-    fv0->FinishPrimary();
+    forEach([](auto& d) { d.FinishPrimary(); });
     stack->FinishPrimary();
   }
 
@@ -946,7 +1002,8 @@ struct Installation {
 };
 
 // Call after FairRunSim::Init and before FairRunSim::Run.
-inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimaryGenerator* generator)
+inline Installation* install(FairRunSim* run, o2::emcal::Detector* emc, o2::fv0::Detector* fv0,
+                             FairPrimaryGenerator* generator)
 {
   auto inst = new Installation();
   // FLATSIM_NATIVE_OFF: keep the geant4_vmc actions (with FLATSIM_TRACE, traced).
@@ -959,11 +1016,12 @@ inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimar
   }
   auto& e = inst->engine;
   e.stack = static_cast<o2::data::Stack*>(TVirtualMC::GetMC()->GetStack());
+  e.emc = emc;
   e.fv0 = fv0;
   e.header = static_cast<o2::dataformats::MCEventHeader*>(run->GetMCEventHeader());
   e.generator = generator;
   e.sink = FairRootManager::Instance()->GetSink();
-  e.detectors.Add(fv0);
+  e.forEach([&](auto& d) { e.detectors.Add(&d); });
   e.tofmax = o2::GlobalProcessCutSimParam::Instance().TOFMAX;
   e.cuts = &o2::conf::SimCutParams::Instance();
   e.stepFiltering = e.cuts->stepFiltering;
@@ -971,8 +1029,11 @@ inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimar
 
   // The features that this file does not copy must be off.
   auto fail = [](const char* what) { throw std::runtime_error(std::string("flatsim native: not supported: ") + what); };
-  if (!e.stack || !e.header || !e.generator || !e.sink || !fv0) {
-    fail("missing stack, header, generator, sink or FV0");
+  if (!e.stack || !e.header || !e.generator || !e.sink || (!emc && !fv0)) {
+    fail("missing stack, header, generator, sink or detector");
+  }
+  if (G4LogicalBorderSurface::GetNumberOfBorderSurfaces() || G4LogicalSkinSurface::GetNumberOfSkinSurfaces()) {
+    fail("optical surfaces (light detection in TG4StepManager::Edep)");
   }
   if (TVirtualMC::GetMC()->GetManagerStack()) {
     fail("MC manager stack");
@@ -997,20 +1058,31 @@ inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimar
     fail("stacking action other than TG4SpecialStackingAction");
   }
 
-  // FV0 sensitive volumes, by name, as FairModule registers them
-  std::unordered_set<std::string> names;
-  for (auto& n : fv0->getGeometry()->getSensitiveVolumeNames()) {
-    names.insert(n);
+  // Sensitive volumes and their detectors, by name, as FairModule registers
+  // them. FairMCApplication::Stepping finds them by the VMC volume ID, which
+  // geant4_vmc derives from the name.
+  std::unordered_map<std::string, Engine::Owner> owners;
+  for (auto obj : *FairModule::svList) {
+    auto fv = static_cast<FairVolume*>(obj);
+    const FairDetector* d = fv->GetDetector();
+    if (d && d == emc) {
+      owners[fv->GetName()] = Engine::kEMC;
+    } else if (d && d == fv0) {
+      owners[fv->GetName()] = Engine::kFV0;
+    } else {
+      fail((std::string("sensitive volume of another detector: ") + fv->GetName()).c_str());
+    }
   }
-  int nsens = 0;
+  int nsens[3] = {0, 0, 0};
   for (auto lv : *G4LogicalVolumeStore::GetInstance()) {
     const int id = lv->GetInstanceID();
     if (id >= int(e.sensitive.size())) {
-      e.sensitive.resize(id + 1, 0);
+      e.sensitive.resize(id + 1, Engine::kNone);
     }
-    if (names.count(lv->GetName())) {
-      e.sensitive[id] = 1;
-      ++nsens;
+    auto it = owners.find(lv->GetName());
+    if (it != owners.end()) {
+      e.sensitive[id] = it->second;
+      ++nsens[it->second];
     }
     if (!lv->GetSensitiveDetector()) {
       LOG(info) << "flatsim native: logical volume without sensitive detector: " << lv->GetName();
@@ -1036,7 +1108,8 @@ inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimar
   rm->SetUserAction(stepping);
   rm->SetUserAction(new StackingAction(tg4stacking->GetWaitPrimary(), tg4stacking->GetSkipNeutrino()));
 
-  LOG(info) << "flatsim native: Geant4 user actions installed; " << nsens << " FV0 sensitive logical volumes, "
+  LOG(info) << "flatsim native: Geant4 user actions installed; sensitive logical volumes: " << nsens[Engine::kEMC]
+            << " EMC, " << nsens[Engine::kFV0] << " FV0; "
             << nfield << " field managers";
   return inst;
 }

@@ -76,6 +76,12 @@ class Detector : public o2::base::DetImpl<Detector>
   /// \param v Current sensitive volume
   Bool_t ProcessHits(FairVolume* v = nullptr) final;
 
+  /// The body of ProcessHits on one step. MC is TVirtualMC, or a native
+  /// step source with the same queries; volumeId is the VMC volume ID of the
+  /// current volume. The definition is in EMCALSimulation/DetectorStep.h.
+  template <typename MC>
+  bool processStep(const MC& mc, int volumeId);
+
   /// \brief Add EMCAL hit
   /// \param trackID Index of the track in the MC stack
   /// \param primary Index of the primary particle in the MC stack

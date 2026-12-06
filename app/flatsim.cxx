@@ -193,10 +193,7 @@ int main(int argc, char* argv[])
   run->Init();
 #ifdef FLATSIM_NATIVE
   // T7a: native Geant4 user actions; no VMC, geant4_vmc or FairRoot dispatch per event.
-  if (dets.emc) {
-    LOG(fatal) << "flatsim native: EMC is not supported yet";
-  }
-  flatsim::native::install(run, dets.fv0, primGen);
+  flatsim::native::install(run, dets.emc, dets.fv0, primGen);
 #else
   (void)dets;
 #endif
