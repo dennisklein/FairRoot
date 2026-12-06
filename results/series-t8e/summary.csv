@@ -1,0 +1,4 @@
+label,cpu_ms_per_event,err,fixed_cpu_s,maxrss_mb,vs_first_pct
+flat,9.853,0.19,1.545,318.5,0.0
+field,8.341,0.201,1.493,318.5,-15.3
+fieldcache,8.173,0.2,1.52,318.5,-17.1

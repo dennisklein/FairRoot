@@ -4,8 +4,9 @@
 //        fieldbench check <file>   evaluate again, compare with the values in the file
 //
 // The points are fixed (fixed RNG seed). Most of them lie on straight lines
-// from the vertex into the FV0 acceptance (eta 2.2 to 5.1, z 0 to 400 cm),
-// the rest fill a cylinder around the interaction point. The program also
+// from the vertex into the FV0 acceptance (eta 2.2 to 5.1, z 0 to 400 cm), in
+// runs of 7 points less than 2 cm apart, as the steps of a track; the rest
+// fill a cylinder around the interaction point. The program also
 // measures the evaluation time per point, with the same points.
 
 #include <Field/MagneticField.h>
@@ -33,18 +34,25 @@ int main(int argc, char* argv[])
   std::mt19937_64 rng(12345);
   std::uniform_real_distribution<double> u(0, 1);
   std::vector<double> xyz(3 * kPoints);
+  double eta = 0, phi = 0, z = 0;
   for (int i = 0; i < kPoints; ++i) {
     double* p = &xyz[3 * i];
-    if (i % 10 < 7) { // track-like: FV0 acceptance
-      double eta = 2.2 + 2.9 * u(rng), phi = 2 * M_PI * u(rng), z = 400 * u(rng);
+    if (i % 10 < 7) { // track-like: FV0 acceptance, runs of 7 close points along one line
+      if (i % 10 == 0) {
+        eta = 2.2 + 2.9 * u(rng);
+        phi = 2 * M_PI * u(rng);
+        z = 400 * u(rng);
+      } else {
+        z += 2 * u(rng);
+      }
       double r = z / std::sinh(eta);
       p[0] = r * std::cos(phi);
       p[1] = r * std::sin(phi);
       p[2] = z;
     } else { // volume: r < 300 cm, -400 < z < 600 cm
-      double r = 300 * std::sqrt(u(rng)), phi = 2 * M_PI * u(rng);
-      p[0] = r * std::cos(phi);
-      p[1] = r * std::sin(phi);
+      double r = 300 * std::sqrt(u(rng)), phiv = 2 * M_PI * u(rng);
+      p[0] = r * std::cos(phiv);
+      p[1] = r * std::sin(phiv);
       p[2] = -400 + 1000 * u(rng);
     }
   }

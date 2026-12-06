@@ -749,6 +749,18 @@ void MagneticWrapperChebyshev::getTPCRatIntegral(const Double_t* xyz, Double_t* 
 
 void MagneticWrapperChebyshev::fieldCylindricalSolenoid(const Double_t* rphiz, Double_t* b) const
 {
+#ifdef FLATSIM_FAST_FIELD
+  // flatsim T8: the queries of one track step lie close together and usually
+  // in the piece of the previous query. Try that piece first; search only on
+  // a miss. A point on the common boundary of two pieces can get the other
+  // piece than the search gives; both pieces fit the same field there.
+  thread_local const MagneticWrapperChebyshev* lastOwner = nullptr;
+  thread_local Chebyshev3D* lastPar = nullptr;
+  if (lastOwner == this && lastPar->isInside(rphiz)) {
+    lastPar->Eval(rphiz, b);
+    return;
+  }
+#endif
   int id = findSolenoidSegment(rphiz);
   if (id < 0) {
     return;
@@ -758,6 +770,10 @@ void MagneticWrapperChebyshev::fieldCylindricalSolenoid(const Double_t* rphiz, D
   if (!par->isInside(rphiz)) {
     return;
   }
+#endif
+#ifdef FLATSIM_FAST_FIELD
+  lastOwner = this;
+  lastPar = par;
 #endif
   par->Eval(rphiz, b);
   return;
