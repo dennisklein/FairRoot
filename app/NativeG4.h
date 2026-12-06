@@ -61,6 +61,7 @@
 #include <G4EmParameters.hh>
 #include <G4EquationOfMotion.hh>
 #include <G4Event.hh>
+#include <G4EventManager.hh>
 #include <G4FieldManager.hh>
 #include <G4Gamma.hh>
 #include <G4HadronicParameters.hh>
@@ -91,6 +92,8 @@
 #include <G4VUserPrimaryGeneratorAction.hh>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -841,7 +844,7 @@ class CachedField : public G4MagneticField
       return;
     }
     const G4double g3point[3] = {point[0] * kInverseLength, point[1] * kInverseLength, point[2] * kInverseLength};
-    mField->o2::field::MagneticField::Field(g3point, bfield);
+    evaluate(mField, g3point, bfield);
     for (G4int i = 0; i < 3; i++) {
       bfield[i] = bfield[i] * kField;
     }
@@ -850,6 +853,14 @@ class CachedField : public G4MagneticField
   }
 
  private:
+  // Out of line, so that the compiler cannot fuse the unit conversions
+  // around the call with the field map arithmetic (FMA contraction would
+  // change the last bit of the field and so the trajectories).
+  [[gnu::noinline]] static void evaluate(o2::field::MagneticField* field, const G4double* point, G4double* b)
+  {
+    field->o2::field::MagneticField::Field(point, b);
+  }
+
   o2::field::MagneticField* mField;
   G4double mConstDistanceSquare;
   mutable G4ThreeVector mLastLocation;
@@ -896,6 +907,39 @@ inline int installField(o2::field::MagneticField* o2field, double constDistance)
   return changed;
 }
 
+// Debug aid: wraps a stepping action and writes every step in full
+// precision to the file named by FLATSIM_TRACE, so that two runs can be
+// compared step by step.
+class TraceStepping : public G4UserSteppingAction
+{
+ public:
+  TraceStepping(G4UserSteppingAction* inner, const char* path) : mInner(inner), mOut(std::fopen(path, "w")) {}
+  void SetSteppingManagerPointer(G4SteppingManager* m) override
+  {
+    G4UserSteppingAction::SetSteppingManagerPointer(m);
+    mInner->SetSteppingManagerPointer(m);
+  }
+  void UserSteppingAction(const G4Step* step) override
+  {
+    mInner->UserSteppingAction(step);
+    auto t = step->GetTrack();
+    auto p = step->GetPostStepPoint();
+    auto proc = p->GetProcessDefinedStep();
+    auto nv = t->GetNextVolume();
+    auto ev = G4EventManager::GetEventManager()->GetConstCurrentEvent();
+    std::fprintf(mOut, "%d %d %d %.17g %.17g %.17g %.17g %.17g %.17g %.17g %.17g %d %s %s %d\n",
+                 ev ? ev->GetEventID() : -1, t->GetTrackID(), t->GetCurrentStepNumber(),
+                 p->GetPosition().x(), p->GetPosition().y(), p->GetPosition().z(),
+                 p->GetMomentum().x(), p->GetMomentum().y(), p->GetMomentum().z(),
+                 step->GetTotalEnergyDeposit(), step->GetStepLength(), int(p->GetStepStatus()),
+                 proc ? proc->GetProcessName().c_str() : "-", nv ? nv->GetName().c_str() : "-", int(t->GetTrackStatus()));
+  }
+
+ private:
+  G4UserSteppingAction* mInner;
+  std::FILE* mOut;
+};
+
 struct Installation {
   Engine engine;
   TrackingAction* tracking = nullptr;
@@ -905,6 +949,14 @@ struct Installation {
 inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimaryGenerator* generator)
 {
   auto inst = new Installation();
+  // FLATSIM_NATIVE_OFF: keep the geant4_vmc actions (with FLATSIM_TRACE, traced).
+  if (std::getenv("FLATSIM_NATIVE_OFF")) {
+    if (auto path = std::getenv("FLATSIM_TRACE")) {
+      auto rm = G4RunManager::GetRunManager();
+      rm->SetUserAction(new TraceStepping(const_cast<G4UserSteppingAction*>(rm->GetUserSteppingAction()), path));
+    }
+    return inst;
+  }
   auto& e = inst->engine;
   e.stack = static_cast<o2::data::Stack*>(TVirtualMC::GetMC()->GetStack());
   e.fv0 = fv0;
@@ -960,6 +1012,9 @@ inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimar
       e.sensitive[id] = 1;
       ++nsens;
     }
+    if (!lv->GetSensitiveDetector()) {
+      LOG(info) << "flatsim native: logical volume without sensitive detector: " << lv->GetName();
+    }
     // Geant4 calls no sensitive detector; SteppingAction does the work.
     lv->SetSensitiveDetector(nullptr);
   }
@@ -968,13 +1023,17 @@ inline Installation* install(FairRunSim* run, o2::fv0::Detector* fv0, FairPrimar
   if (!o2field) {
     fail("field other than o2::field::MagneticField");
   }
-  const int nfield = installField(o2field, 1. * CLHEP::mm);
+  const int nfield = std::getenv("FLATSIM_NATIVE_TG4FIELD") ? 0 : installField(o2field, 1. * CLHEP::mm);
 
   inst->tracking = new TrackingAction(e);
   rm->SetUserAction(new PrimaryGeneratorAction(e));
   rm->SetUserAction(new EventAction(e, *inst->tracking));
   rm->SetUserAction(inst->tracking);
-  rm->SetUserAction(new SteppingAction(e, *inst->tracking, tg4stepping->GetMaxNofSteps(), tg4stepping->GetLoopVerboseLevel()));
+  G4UserSteppingAction* stepping = new SteppingAction(e, *inst->tracking, tg4stepping->GetMaxNofSteps(), tg4stepping->GetLoopVerboseLevel());
+  if (auto path = std::getenv("FLATSIM_TRACE")) {
+    stepping = new TraceStepping(stepping, path);
+  }
+  rm->SetUserAction(stepping);
   rm->SetUserAction(new StackingAction(tg4stacking->GetWaitPrimary(), tg4stacking->GetSkipNeutrino()));
 
   LOG(info) << "flatsim native: Geant4 user actions installed; " << nsens << " FV0 sensitive logical volumes, "

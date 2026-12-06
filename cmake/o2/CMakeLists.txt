@@ -149,6 +149,11 @@ if(FLATSIM_FLAT)
 endif()
 if(FLATSIM_NATIVE)
   target_compile_definitions(fv0sim PRIVATE FLATSIM_NATIVE)
+  # geant4_vmc computes each quantity in its own function, so no
+  # multiply-add crosses a function boundary. The native actions inline
+  # these functions into the O2 code; without contraction the results stay
+  # bit-identical.
+  target_compile_options(fv0sim PRIVATE -ffp-contract=off)
 endif()
 install(TARGETS fv0sim RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
