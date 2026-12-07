@@ -446,8 +446,13 @@ Int_t TG4StepManager::CurrentVolID(Int_t& copyNo) const
   }
   copyNo = physVolume->GetCopyNo() + fCopyNoOffset;
 
-  if (physVolume->IsParameterised() || physVolume->IsReplicated())
-    copyNo += fDivisionCopyNoOffset;
+  if (physVolume->IsParameterised() || physVolume->IsReplicated()) {
+    // A replica or parameterised volume is one physical volume for all
+    // copies; its copy number is the one the navigator set last. The copy
+    // of the current position is the replica number of the touchable.
+    copyNo = GetCurrentTouchable()->GetReplicaNumber(0) + fCopyNoOffset +
+             fDivisionCopyNoOffset;
+  }
 
   // sensitive detector ID
   return TG4SDServices::Instance()->GetVolumeID(physVolume->GetLogicalVolume());
@@ -484,8 +489,11 @@ Int_t TG4StepManager::CurrentVolOffID(Int_t off, Int_t& copyNo) const
   if (mother) {
     copyNo = mother->GetCopyNo() + fCopyNoOffset;
 
-    if (mother->IsParameterised() || mother->IsReplicated())
-      copyNo += fDivisionCopyNoOffset;
+    if (mother->IsParameterised() || mother->IsReplicated()) {
+      // As in CurrentVolID: the copy is the replica number of the touchable.
+      copyNo = GetCurrentTouchable()->GetReplicaNumber(off) + fCopyNoOffset +
+               fDivisionCopyNoOffset;
+    }
 
     // sensitive detector ID
     return TG4SDServices::Instance()->GetVolumeID(mother->GetLogicalVolume());
