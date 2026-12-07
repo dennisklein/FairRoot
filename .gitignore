@@ -2,3 +2,4 @@
 __pycache__/
 /results/*/callgrind.*.out
 /results/*/*/work/
+/results/*/*/work-fixed/

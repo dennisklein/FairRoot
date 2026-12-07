@@ -1,0 +1,2 @@
+seed,events,wall_s,cpu_s,init_s,run_s,run_cpu_s,maxrss_mb,hits_sha1
+1,12,403.931,367.716,72.7013,324.659,297.28,1040.8,8ab17a89744d

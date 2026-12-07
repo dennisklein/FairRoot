@@ -1,0 +1,709 @@
+{
+ "per": 10.0,
+ "total": 1762103591.1,
+ "self": {
+  "ROOT": 11042606.7,
+  "VecGeom": 0.0,
+  "system": 68730218.6,
+  "other:libGeomPainter.so.6.36.10": 0.0,
+  "support": 8757.1,
+  "PLT stubs": 2828792.2,
+  "Pythia8": 0.0,
+  "Geant4": 1203829596.4,
+  "VGM": -55.9,
+  "geant4_vmc": 83696812.2,
+  "O2": 391966698.6,
+  "FairRoot": 165.2,
+  "VMC": 0.0,
+  "other:libGraf3d.so.6.36.10": 0.0,
+  "other:libtinfo.so.6.4": 0.0
+ },
+ "crossings": {
+  "ROOT->PLT stubs": -1.6,
+  "VecGeom->PLT stubs": 0.0,
+  "system->PLT stubs": 2.4,
+  "system->support": 0.0,
+  "system->ROOT": 30975.5,
+  "system->VecGeom": 0.0,
+  "system->Pythia8": 0.0,
+  "system->Geant4": 15.3,
+  "system->FairRoot": 0.0,
+  "system->O2": 0.0,
+  "system->geant4_vmc": 0.0,
+  "other:libGeomPainter.so.6.36.10->PLT stubs": 0.0,
+  "ROOT->system": 3502.1,
+  "system->other:libtinfo.so.6.4": 0.0,
+  "system->other:libGraf3d.so.6.36.10": 0.0,
+  "system->other:libGeomPainter.so.6.36.10": 0.0,
+  "support->PLT stubs": 0.0,
+  "support->system": 54.2,
+  "support->O2": 0.0,
+  "ROOT->other:libGraf3d.so.6.36.10": 0.0,
+  "ROOT->other:libGeomPainter.so.6.36.10": 0.0,
+  "ROOT->O2": 0.0,
+  "Pythia8->system": 0.0,
+  "Pythia8->PLT stubs": 0.0,
+  "Geant4->O2": 5313915.1,
+  "Geant4->geant4_vmc": 726614.4,
+  "Geant4->system": 443114.5,
+  "Geant4->PLT stubs": 0.0,
+  "VGM->system": -0.1,
+  "geant4_vmc->PLT stubs": 0.0,
+  "geant4_vmc->system": 175431.5,
+  "geant4_vmc->Geant4": 367059.0,
+  "O2->system": 270559.5,
+  "FairRoot->ROOT": 4.0,
+  "FairRoot->geant4_vmc": 0.0,
+  "FairRoot->system": 1.0,
+  "FairRoot->PLT stubs": -2.4,
+  "FairRoot->O2": 2.0,
+  "FairRoot->VMC": 0.0,
+  "FairRoot->support": 0.0,
+  "geant4_vmc->O2": 1550884.5,
+  "system->VGM": 0.0,
+  "VGM->Geant4": 0.0,
+  "O2->PLT stubs": 0.0,
+  "VGM->PLT stubs": 0.0,
+  "O2->Geant4": 431389.7,
+  "O2->ROOT": 224759.4,
+  "Geant4->FairRoot": 0.0,
+  "VGM->ROOT": 0.0,
+  "O2->support": 6.0,
+  "geant4_vmc->ROOT": 0.6,
+  "O2->FairRoot": 1.0,
+  "O2->geant4_vmc": 604947.2,
+  "VMC->system": 0.0,
+  "VMC->PLT stubs": 0.0,
+  "geant4_vmc->FairRoot": 0.0,
+  "geant4_vmc->VMC": 0.0,
+  "Geant4->ROOT": 0.0,
+  "geant4_vmc->VGM": 0.0,
+  "VMC->O2": 0.0,
+  "other:libGraf3d.so.6.36.10->PLT stubs": 0.0
+ },
+ "plt_calls": {
+  "system->system": 374525.2,
+  "ROOT->ROOT": 139479.0,
+  "support->system": 51.2,
+  "ROOT->system": 3501.8,
+  "support->support": 12.0,
+  "Geant4->system": 401465.2,
+  "VGM->system": -0.1,
+  "geant4_vmc->system": 175430.6,
+  "O2->system": 110689.3,
+  "FairRoot->system": 1.0,
+  "FairRoot->ROOT": 1.0,
+  "FairRoot->support": 0.0,
+  "O2->ROOT": 201489.4,
+  "O2->support": 6.0,
+  "geant4_vmc->ROOT": 0.5,
+  "system->ROOT": 7743.6,
+  "VGM->ROOT": 0.0,
+  "VMC->system": 0.0,
+  "system->PLT stubs": 5.1
+ },
+ "top_pairs": [
+  [
+   "Geant4",
+   "O2",
+   "G4EventManager::DoProcessing",
+   "G4TouchableHistory::GetVolume",
+   796166.2
+  ],
+  [
+   "O2",
+   "geant4_vmc",
+   "flatsim::native::Engine::stepping",
+   "TG4SDServices::GetVolumeID",
+   422785.5
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "G4Exp",
+   386770.0
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::PostStepDoIt",
+   "G4ReferenceCountedHandle<G4TouchableHistory>::o...",
+   317600.4
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "G4Log",
+   301126.6
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4NystromRK4::Stepper",
+   "flatsim::native::CachedField::GetFieldValue",
+   268961.0
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "CLHEP::MixMaxRng::flat",
+   253557.4
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Navigator::ComputeStep",
+   "G4AffineTransform::TransformAxis",
+   251596.2
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Navigator::ComputeStep",
+   "G4AffineTransform::TransformPoint",
+   251596.2
+  ],
+  [
+   "O2",
+   "Geant4",
+   "flatsim::native::SteppingAction::UserSteppingAc...",
+   "G4Gamma::Definition",
+   243072.2
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4EventManager::DoProcessing",
+   "flatsim::native::SteppingAction::UserSteppingAc...",
+   243072.2
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4StepLimiter::PostStepGetPhysicalInteractionLe...",
+   "G4TouchableHistory::GetVolume",
+   240330.8
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4StepLimiter::PostStepGetPhysicalInteractionLe...",
+   "TG4Limits::GetMaxAllowedStep",
+   240330.8
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::SetTouchableInformation",
+   "G4TouchableHistory::GetVolume",
+   240330.8
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4VSpecialCuts::PostStepGetPhysicalInteraction...",
+   "G4TouchableHistory::GetVolume",
+   222483.1
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4EventManager::DoProcessing",
+   "TG4VSpecialCuts::PostStepGetPhysicalInteraction...",
+   222483.1
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::AlongStepGetPhysicalInteracti...",
+   "G4Track::GetVolume",
+   165263.6
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4PropagatorInField::ComputeStep",
+   "G4FieldTrack::operator=",
+   163654.4
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::PostStepDoIt",
+   "G4CountedObject<G4TouchableHistory>::Release",
+   158800.2
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::PostStepDoIt",
+   "G4TouchableHistory::GetVolume",
+   158800.2
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4FieldTrack::LoadFromArray",
+   "__memcpy_avx_unaligned_erms",
+   145255.0
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4FieldTrack::LoadFromArray",
+   "__memset_avx2_unaligned_erms",
+   145255.0
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UniversalFluctuation::SampleGlandz",
+   "G4Log",
+   134014.3
+  ],
+  [
+   "O2",
+   "geant4_vmc",
+   "flatsim::native::StepView::CurrentVolOffID",
+   "TG4GeometryServices::GetAssemblyLevels",
+   133585.1
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UniversalFluctuation::SampleGlandz",
+   "CLHEP::MixMaxRng::flat",
+   133464.7
+  ],
+  [
+   "geant4_vmc",
+   "system",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "__sincos_fma",
+   118532.9
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "CLHEP::Hep3Vector::rotateUz",
+   118532.9
+  ],
+  [
+   "O2",
+   "Geant4",
+   "flatsim::native::SteppingAction::UserSteppingAc...",
+   "G4Neutron::Definition",
+   85794.8
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Poisson",
+   "CLHEP::MixMaxRng::flat",
+   83167.6
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Poisson",
+   "G4Exp",
+   83167.6
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4VEmProcess::PostStepGetPhysicalInteractionLength",
+   "G4Log",
+   83075.0
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::Ad...",
+   "flatsim::native::CachedField::GetFieldValue",
+   82255.7
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Transportation::AlongStepGetPhysicalInteracti...",
+   "CLHEP::Hep3Vector::mag",
+   81827.2
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "G4PhysicsVector::Value",
+   80035.8
+  ],
+  [
+   "O2",
+   "system",
+   "o2::field::MagneticWrapperChebyshev::Field",
+   "atan2",
+   79609.1
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Navigator::LocateGlobalPointAndSetup",
+   "G4AffineTransform::TransformPoint",
+   77717.4
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Navigator::LocateGlobalPointAndSetup",
+   "G4NavigationHistory::NewLevel",
+   77716.8
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4Navigator::LocateGlobalPointAndSetup",
+   "G4PVPlacement::GetCopyNo",
+   77716.6
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4VMultipleScattering::AlongStepDoIt",
+   "TG4SpecialUrbanMscModel::ComputeTrueStepLength",
+   73645.7
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4VMultipleScattering::AlongStepGetPhysicalInte...",
+   "TG4SpecialUrbanMscModel::ComputeTruePathLengthL...",
+   73645.7
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SpecialUrbanMscModel::ComputeTruePathLengthL...",
+   "G4VMscModel::GetRange",
+   73645.7
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SpecialUrbanMscModel::ComputeTruePathLengthL...",
+   "G4PhysicsVector::Value",
+   73645.7
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4VMscModel::GetEnergy",
+   "G4PhysicsVector::Value",
+   71003.0
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4UniversalFluctuation::SampleFluctuations",
+   "G4Log",
+   67237.1
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SpecialUrbanMscModel::SimpleScattering",
+   "CLHEP::MixMaxRng::flat",
+   65062.8
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SpecialUrbanMscModel::ComputeTruePathLengthL...",
+   "G4SafetyHelper::ComputeSafety",
+   64057.3
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SpecialUrbanMscModel::ComputeGeomPathLength",
+   "G4Exp",
+   59908.1
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4VMultipleScattering::AlongStepDoIt",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   59807.0
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4VEnergyLossProcess::AlongStepDoIt",
+   "G4PhysicsVector::Value",
+   56880.0
+  ],
+  [
+   "Geant4",
+   "O2",
+   "G4MultiLevelLocator::EstimateIntersectionPoint",
+   "G4FieldTrack::G4FieldTrack",
+   56223.8
+  ]
+ ],
+ "top_functions": [
+  [
+   "Geant4",
+   "G4EventManager::DoProcessing",
+   175745371.8
+  ],
+  [
+   "Geant4",
+   "G4Transportation::AlongStepGetPhysicalInteractionLength",
+   49782346.0
+  ],
+  [
+   "Geant4",
+   "G4Navigator::ComputeStep",
+   48099873.6
+  ],
+  [
+   "O2",
+   "G4Log",
+   46844501.5
+  ],
+  [
+   "O2",
+   "flatsim::native::Engine::stepping",
+   37541627.3
+  ],
+  [
+   "Geant4",
+   "G4NystromRK4::Stepper",
+   35614146.0
+  ],
+  [
+   "Geant4",
+   "G4TouchableHistory::G4TouchableHistory",
+   35522106.2
+  ],
+  [
+   "O2",
+   "void o2::math_utils::ChebyshevTerms::eval<double>",
+   34896961.4
+  ],
+  [
+   "Geant4",
+   "G4NormalNavigation::ComputeStep",
+   32351806.4
+  ],
+  [
+   "Geant4",
+   "HepGeom::operator*",
+   30764730.0
+  ],
+  [
+   "O2",
+   "G4TouchableHistory::GetVolume",
+   29714737.5
+  ],
+  [
+   "Geant4",
+   "G4SteppingManager::InvokePSDIP",
+   28398142.2
+  ],
+  [
+   "O2",
+   "CLHEP::MixMaxRng::iterate",
+   28228344.0
+  ],
+  [
+   "Geant4",
+   "G4Step::UpdateTrack",
+   27446576.2
+  ],
+  [
+   "Geant4",
+   "G4Navigator::LocateGlobalPointAndSetup",
+   26891278.1
+  ],
+  [
+   "O2",
+   "bool o2::emcal::Detector::processStep<flatsim::native::StepView>",
+   26681279.1
+  ],
+  [
+   "Geant4",
+   "G4Transportation::AlongStepDoIt",
+   26612019.5
+  ],
+  [
+   "geant4_vmc",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   24538894.4
+  ],
+  [
+   "O2",
+   "flatsim::native::SteppingAction::UserSteppingAction",
+   24002679.6
+  ],
+  [
+   "O2",
+   "G4Exp",
+   22614618.0
+  ],
+  [
+   "Geant4",
+   "G4VoxelNavigation::ComputeStep",
+   21481359.2
+  ],
+  [
+   "Geant4",
+   "G4PropagatorInField::ComputeStep",
+   21410351.1
+  ],
+  [
+   "system",
+   "__sincos_fma",
+   21311980.2
+  ],
+  [
+   "Geant4",
+   "G4Transportation::PostStepDoIt",
+   20840297.2
+  ],
+  [
+   "Geant4",
+   "G4VEnergyLossProcess::PostStepGetPhysicalInteractionLength",
+   20591431.0
+  ],
+  [
+   "geant4_vmc",
+   "TG4VSpecialCuts::PostStepGetPhysicalInteractionLength",
+   18819422.3
+  ],
+  [
+   "Geant4",
+   "G4SteppingManager::ProcessSecondariesFromParticleChange",
+   18261459.8
+  ],
+  [
+   "Geant4",
+   "G4MultiLevelLocator::EstimateIntersectionPoint",
+   17963205.3
+  ],
+  [
+   "Geant4",
+   "G4UniversalFluctuation::SampleGlandz",
+   17749957.7
+  ],
+  [
+   "Geant4",
+   "G4PhysicsVector::LogVectorValue",
+   16338004.2
+  ],
+  [
+   "O2",
+   "flatsim::native::CachedField::GetFieldValue",
+   16118826.2
+  ],
+  [
+   "Geant4",
+   "G4ReflectedSolid::DistanceToOut",
+   15675275.8
+  ],
+  [
+   "Geant4",
+   "G4IntegrationDriver<G4MagIntegratorStepper>::AdvanceChordLimited",
+   15153795.6
+  ],
+  [
+   "Geant4",
+   "G4StepPoint::operator=",
+   14588894.4
+  ],
+  [
+   "O2",
+   "G4NavigationHistory::NewLevel",
+   14281786.8
+  ],
+  [
+   "geant4_vmc",
+   "TG4SDServices::GetVolumeID",
+   14140857.0
+  ],
+  [
+   "Geant4",
+   "CLHEP::MixMaxRng::flatArray",
+   14076886.4
+  ],
+  [
+   "Geant4",
+   "HepGeom::operator*",
+   13419803.8
+  ],
+  [
+   "Geant4",
+   "G4GammaGeneralProcess::PostStepGetPhysicalInteractionLength",
+   13300617.1
+  ],
+  [
+   "Geant4",
+   "G4SafetyCalculator::SafetyInCurrentVolume",
+   12980753.5
+  ],
+  [
+   "Geant4",
+   "G4Box::DistanceToOut",
+   12421208.6
+  ],
+  [
+   "Geant4",
+   "G4ProcessManager::GetAttribute",
+   12357129.6
+  ],
+  [
+   "Geant4",
+   "G4VEnergyLossProcess::AlongStepDoIt",
+   12224685.5
+  ],
+  [
+   "O2",
+   "CLHEP::MixMaxRng::flat",
+   11949755.1
+  ],
+  [
+   "Geant4",
+   "G4ParticleChangeForTransport::UpdateStepForAlongStep",
+   10748511.2
+  ],
+  [
+   "Geant4",
+   "G4ReflectedSolid::DistanceToOut",
+   10642982.6
+  ],
+  [
+   "Geant4",
+   "G4FieldTrack::LoadFromArray",
+   10313105.0
+  ],
+  [
+   "system",
+   "__ieee754_atan2_fma",
+   10094723.9
+  ],
+  [
+   "Geant4",
+   "G4Transportation::SetTouchableInformation",
+   9852965.8
+  ],
+  [
+   "Geant4",
+   "G4NormalNavigation::LevelLocate",
+   9452014.5
+  ]
+ ]
+}

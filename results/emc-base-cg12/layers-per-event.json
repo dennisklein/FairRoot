@@ -1,0 +1,710 @@
+{
+ "per": 10.0,
+ "total": 3246510769.0,
+ "self": {
+  "system": 166313688.4,
+  "O2": 223246339.0,
+  "ROOT": 688193180.7,
+  "FairRoot": 501882298.2,
+  "Geant4": 1078380820.9,
+  "other:libGraf3d.so.6.36.10": 0.0,
+  "VMC": 21.0,
+  "geant4_vmc": 498884867.5,
+  "support": 8627.8,
+  "PLT stubs": 89600925.5,
+  "Pythia8": 0.0,
+  "other:libGeomPainter.so.6.36.10": 0.0,
+  "other:libtinfo.so.6.4": 0.0
+ },
+ "crossings": {
+  "system->PLT stubs": 5.5,
+  "O2->system": 4557719.8,
+  "O2->PLT stubs": -0.1,
+  "O2->ROOT": 251077.9,
+  "O2->FairRoot": 452638.6,
+  "ROOT->PLT stubs": -210.3,
+  "ROOT->FairRoot": 1.0,
+  "ROOT->O2": 856132.8,
+  "ROOT->system": 95963.06666666668,
+  "FairRoot->PLT stubs": 0.0,
+  "FairRoot->system": 4248375.5,
+  "O2->geant4_vmc": 1036157.7,
+  "Geant4->PLT stubs": 0.0,
+  "Geant4->system": 393499.9,
+  "Geant4->geant4_vmc": 2532354.6,
+  "O2->support": 6.0,
+  "system->support": 0.0,
+  "system->O2": 0.0,
+  "other:libGraf3d.so.6.36.10->PLT stubs": 0.0,
+  "VMC->PLT stubs": 0.0,
+  "VMC->system": 3.0,
+  "system->ROOT": 7840.4,
+  "geant4_vmc->system": 536762.0,
+  "geant4_vmc->PLT stubs": 0.0,
+  "geant4_vmc->Geant4": 4581520.2,
+  "geant4_vmc->VMC": 2.0,
+  "geant4_vmc->O2": 1091984.7,
+  "geant4_vmc->FairRoot": 23532.9,
+  "geant4_vmc->ROOT": 928876.0,
+  "FairRoot->ROOT": 116.3,
+  "FairRoot->O2": 427158.6,
+  "FairRoot->VMC": 1.0,
+  "FairRoot->geant4_vmc": 429121.6,
+  "O2->VMC": 0.0,
+  "support->PLT stubs": 0.0,
+  "support->system": 55.5,
+  "system->Geant4": 13.7,
+  "ROOT->other:libGraf3d.so.6.36.10": 0.0,
+  "ROOT->other:libGeomPainter.so.6.36.10": 0.0,
+  "ROOT->VMC": 0.0,
+  "ROOT->geant4_vmc": 0.0,
+  "Pythia8->system": 0.0,
+  "Pythia8->PLT stubs": 0.0,
+  "Pythia8->O2": 0.0,
+  "other:libGeomPainter.so.6.36.10->PLT stubs": 0.0,
+  "system->other:libGraf3d.so.6.36.10": 0.0,
+  "system->other:libGeomPainter.so.6.36.10": 0.0,
+  "system->VMC": 0.0,
+  "system->FairRoot": 0.0,
+  "system->Pythia8": 0.0,
+  "system->geant4_vmc": 0.0,
+  "system->other:libtinfo.so.6.4": 0.0,
+  "support->O2": 3.0
+ },
+ "plt_calls": {
+  "system->system": 414548.5,
+  "O2->system": 4556761.1,
+  "O2->O2": 723130.5,
+  "O2->ROOT": 227518.0,
+  "O2->FairRoot": 452638.6,
+  "ROOT->ROOT": 8274514.333333334,
+  "ROOT->system": 95963.06666666668,
+  "FairRoot->system": 4248375.5,
+  "Geant4->Geant4": 12357240.8,
+  "Geant4->system": 393499.9,
+  "VMC->system": 3.0,
+  "system->ROOT": 7840.4,
+  "geant4_vmc->Geant4": 3037403.4,
+  "geant4_vmc->system": 536762.0,
+  "geant4_vmc->geant4_vmc": 8266113.9,
+  "geant4_vmc->VMC": 2.0,
+  "geant4_vmc->ROOT": 928866.7,
+  "FairRoot->ROOT": 91.4,
+  "FairRoot->FairRoot": 24.9,
+  "FairRoot->O2": 15.9,
+  "FairRoot->VMC": 1.0,
+  "geant4_vmc->O2": 5.0,
+  "system->PLT stubs": 6.0,
+  "O2->support": 6.0,
+  "ROOT->O2": 47067.8,
+  "Geant4->geant4_vmc": 232171.2,
+  "support->support": 45.0,
+  "support->system": 52.5,
+  "system->Geant4": 0.0,
+  "support->O2": 3.0
+ },
+ "top_pairs": [
+  [
+   "FairRoot",
+   "system",
+   "FairMCApplication::Stepping",
+   "std::_Rb_tree_increment",
+   4248338.8
+  ],
+  [
+   "O2",
+   "system",
+   "o2::math_utils::Chebyshev3DCalc::Eval",
+   "__fmaf_fma3",
+   4223197.3
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4StepManager::CurrentVolID",
+   "G4PVPlacement::IsReplicated",
+   882779.6
+  ],
+  [
+   "ROOT",
+   "O2",
+   "TGeoScaledShape::IsAssembly",
+   "TGeoShape::IsAssembly",
+   802899.4
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4StepManager::CurrentVolID",
+   "G4PVPlacement::GetCopyNo",
+   441389.8
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SensitiveDetector::UserProcessHits",
+   "o2::steer::O2MCApplicationBase::Stepping",
+   429111.8
+  ],
+  [
+   "O2",
+   "geant4_vmc",
+   "o2::steer::O2MCApplicationBase::Stepping",
+   "TGeant4::TrackTime",
+   429111.8
+  ],
+  [
+   "O2",
+   "geant4_vmc",
+   "o2::steer::O2MCApplicationBase::Stepping",
+   "TGeant4::TrackPosition",
+   429111.8
+  ],
+  [
+   "FairRoot",
+   "geant4_vmc",
+   "FairMCApplication::Stepping",
+   "TGeant4::CurrentVolID",
+   429105.7
+  ],
+  [
+   "O2",
+   "FairRoot",
+   "o2::steer::O2MCApplicationBase::Stepping",
+   "FairMCApplication::Stepping",
+   429105.7
+  ],
+  [
+   "FairRoot",
+   "O2",
+   "FairMCApplication::Stepping",
+   "o2::emcal::Detector::ProcessHits",
+   427110.7
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "G4Navigator::LocateGlobalPointAndUpdateTouchabl...",
+   "aTouchableHistoryAllocator",
+   320723.8
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "G4Navigator::LocateGlobalPointAndUpdateTouchabl...",
+   "aCountedObjectAllocator",
+   320723.8
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4NystromRK4::Stepper",
+   "TG4CachedMagneticField::GetFieldValue",
+   264860.0
+  ],
+  [
+   "geant4_vmc",
+   "ROOT",
+   "TG4RootNavigator::ComputeStep",
+   "TGeoNavigator::FindNextBoundary",
+   252898.4
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SteppingAction::ProcessTrackIfOutOfRegion",
+   "CLHEP::Hep3Vector::operator/=",
+   245289.5
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SteppingAction::ProcessTrackIfOutOfRegion",
+   "o2::steer::O2MCApplicationBase::TrackingRmax",
+   245289.5
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4SteppingAction::ProcessTrackIfOutOfRegion",
+   "o2::steer::O2MCApplicationBase::TrackingZmax",
+   245289.5
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SteppingAction::ProcessTrackIfGeneralProcess",
+   "G4EmParameters::Instance",
+   245289.5
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SteppingAction::ProcessTrackIfGeneralProcess",
+   "G4EmParameters::GeneralProcessActive",
+   245289.5
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SteppingAction::ProcessTrackIfGeneralProcess",
+   "G4HadronicParameters::Instance",
+   245289.5
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SteppingAction::ProcessTrackIfGeneralProcess",
+   "G4Gamma::GammaDefinition",
+   245289.5
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4SteppingManager::Stepping",
+   "TG4SensitiveDetector::ProcessHits",
+   245289.5
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4SteppingManager::Stepping",
+   "TG4SteppingAction::UserSteppingAction",
+   245289.5
+  ],
+  [
+   "geant4_vmc",
+   "system",
+   "TG4Limits::GetMaxUserStep",
+   "__tls_get_addr",
+   242769.5
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4StepLimiter::PostStepGetPhysicalInteractionLe...",
+   "TG4Limits::GetMaxAllowedStep",
+   242769.5
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4SteppingManager::DefinePhysicalStepLength",
+   "TG4VSpecialCuts::PostStepGetPhysicalInteraction...",
+   224925.7
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4RootNavigator::ResetHierarchyAndLocate",
+   "G4NavigationLevel::operator=",
+   207162.8
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "G4Navigator::LocateGlobalPointAndUpdateTouchabl...",
+   "G4TouchableHistory::G4TouchableHistory",
+   160361.9
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4Transportation::PostStepDoIt",
+   "G4Navigator::LocateGlobalPointAndUpdateTouchabl...",
+   160361.9
+  ],
+  [
+   "geant4_vmc",
+   "ROOT",
+   "TG4RootNavigator::LocateGlobalPointAndSetup",
+   "TGeoNavigator::CdNext",
+   160300.9
+  ],
+  [
+   "geant4_vmc",
+   "ROOT",
+   "TG4RootNavigator::LocateGlobalPointAndSetup",
+   "TGeoNavigator::CrossBoundaryAndLocate",
+   160300.9
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SteppingAction::ProcessTrackOnBoundary",
+   "G4LogicalVolume::GetSensitiveDetector",
+   160300.4
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4Transportation::AlongStepGetPhysicalInteracti...",
+   "TG4RootNavigator::ComputeStep",
+   158626.5
+  ],
+  [
+   "O2",
+   "system",
+   "o2::field::MagneticWrapperChebyshev::Field",
+   "atan2",
+   156062.0
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4FieldTrack::LoadFromArray",
+   "__memcpy_avx_unaligned_erms",
+   144586.0
+  ],
+  [
+   "Geant4",
+   "system",
+   "G4FieldTrack::LoadFromArray",
+   "__memset_avx2_unaligned_erms",
+   144586.0
+  ],
+  [
+   "geant4_vmc",
+   "system",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "__sincos_fma",
+   119260.4
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   "CLHEP::Hep3Vector::rotateUz",
+   119260.4
+  ],
+  [
+   "geant4_vmc",
+   "ROOT",
+   "TG4RootNavigator::ComputeSafety",
+   "TGeoNavigator::ResetState",
+   118262.1
+  ],
+  [
+   "geant4_vmc",
+   "ROOT",
+   "TG4RootNavigator::ComputeSafety",
+   "TGeoNavigator::Safety",
+   118262.1
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4SafetyHelper::ComputeSafety",
+   "TG4RootNavigator::ComputeSafety",
+   105250.4
+  ],
+  [
+   "O2",
+   "geant4_vmc",
+   "o2::emcal::Detector::ProcessHits",
+   "TGeant4::Edep",
+   92064.2
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4SteppingAction::ProcessTrackIfGeneralProcess",
+   "G4Neutron::NeutronDefinition",
+   86409.4
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4RootNavigator::SynchronizeHistory",
+   "G4PVPlacement::GetCopyNo",
+   85812.6
+  ],
+  [
+   "geant4_vmc",
+   "Geant4",
+   "TG4RootNavigator::SynchronizeHistory",
+   "G4NavigationHistory::NewLevel",
+   85812.6
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4ChordFinderDelegate<G4IntegrationDriver<G4Mag...",
+   "TG4CachedMagneticField::GetFieldValue",
+   82662.5
+  ],
+  [
+   "Geant4",
+   "geant4_vmc",
+   "G4Transportation::PostStepDoIt",
+   "TG4RootNavigator::LocateGlobalPointWithinVolume",
+   82407.6
+  ],
+  [
+   "geant4_vmc",
+   "O2",
+   "TG4CachedMagneticField::GetFieldValue",
+   "o2::field::MagneticField::Field",
+   78196.3
+  ],
+  [
+   "O2",
+   "system",
+   "o2::field::MagneticWrapperChebyshev::Field",
+   "__sincos_fma",
+   78157.1
+  ]
+ ],
+ "top_functions": [
+  [
+   "FairRoot",
+   "FairMCApplication::Stepping",
+   500280785.3
+  ],
+  [
+   "O2",
+   "o2::math_utils::Chebyshev3DCalc::Eval",
+   111558929.0
+  ],
+  [
+   "Geant4",
+   "G4SteppingManager::DefinePhysicalStepLength",
+   95764603.6
+  ],
+  [
+   "system",
+   "std::_Rb_tree_increment",
+   62716127.8
+  ],
+  [
+   "ROOT",
+   "TGeoNavigator::Safety",
+   57649477.4
+  ],
+  [
+   "ROOT",
+   "TGeoMatrix::MasterToLocal",
+   57112315.8
+  ],
+  [
+   "ROOT",
+   "TGeoHMatrix::Multiply",
+   50371639.0
+  ],
+  [
+   "Geant4",
+   "G4Transportation::AlongStepGetPhysicalInteractionLength",
+   49497814.1
+  ],
+  [
+   "Geant4",
+   "G4NystromRK4::Stepper",
+   48971322.4
+  ],
+  [
+   "Geant4",
+   "G4SteppingManager::Stepping",
+   45491197.8
+  ],
+  [
+   "Geant4",
+   "G4Step::UpdateTrack",
+   44826804.0
+  ],
+  [
+   "geant4_vmc",
+   "TG4RootNavigator::SynchronizeHistory",
+   44411607.9
+  ],
+  [
+   "ROOT",
+   "TGeoNavigator::FindNextBoundary",
+   40209778.8
+  ],
+  [
+   "geant4_vmc",
+   "TG4SpecialUrbanMscModel::SampleCosineTheta",
+   36357674.9
+  ],
+  [
+   "Geant4",
+   "G4NavigationLevel::operator=",
+   34895632.8
+  ],
+  [
+   "geant4_vmc",
+   "TG4RootDetectorConstruction::GetG4VPhysicalVolume",
+   33023852.1
+  ],
+  [
+   "system",
+   "__sincos_fma",
+   32280573.0
+  ],
+  [
+   "Geant4",
+   "G4PropagatorInField::ComputeStep",
+   30300830.6
+  ],
+  [
+   "Geant4",
+   "G4UniversalFluctuation::SampleGlandz",
+   29426736.8
+  ],
+  [
+   "ROOT",
+   "TGeoNavigator::FindNextDaughterBoundary",
+   28861053.4
+  ],
+  [
+   "geant4_vmc",
+   "CLHEP::MixMaxRng::iterate",
+   28498148.5
+  ],
+  [
+   "Geant4",
+   "G4SteppingManager::InvokePostStepDoItProcs",
+   27813665.7
+  ],
+  [
+   "ROOT",
+   "TGeoNavigator::CrossBoundaryAndLocate",
+   24346870.1
+  ],
+  [
+   "Geant4",
+   "G4Transportation::AlongStepDoIt",
+   24339936.2
+  ],
+  [
+   "geant4_vmc",
+   "TG4SpecialUrbanMscModel::SampleScattering",
+   22632790.7
+  ],
+  [
+   "O2",
+   "o2::steer::O2MCApplicationBase::Stepping",
+   22313850.2
+  ],
+  [
+   "ROOT",
+   "TGeoMatrix::MasterToLocalVect",
+   21720819.8
+  ],
+  [
+   "O2",
+   "o2::emcal::Detector::ProcessHits",
+   21618511.2
+  ],
+  [
+   "Geant4",
+   "G4SteppingManager::InvokeAlongStepDoItProcs",
+   21583229.3
+  ],
+  [
+   "ROOT",
+   "TGeoHMatrix::CopyFrom",
+   21124789.2
+  ],
+  [
+   "geant4_vmc",
+   "TG4RootNavigator::ComputeStep",
+   21096919.1
+  ],
+  [
+   "Geant4",
+   "G4VEnergyLossProcess::PostStepGetPhysicalInteractionLength",
+   20818520.4
+  ],
+  [
+   "geant4_vmc",
+   "TG4VSpecialCuts::PostStepGetPhysicalInteractionLength",
+   20611997.4
+  ],
+  [
+   "ROOT",
+   "TGeoVoxelFinder::GetNextCandidates",
+   19524990.9
+  ],
+  [
+   "ROOT",
+   "TGeoBBox::DistFromInside",
+   19516407.8
+  ],
+  [
+   "Geant4",
+   "G4SteppingManager::ProcessSecondariesFromParticleChange",
+   19380475.9
+  ],
+  [
+   "ROOT",
+   "TGeoNavigator::SearchNode",
+   19250560.4
+  ],
+  [
+   "system",
+   "__ieee754_atan2_fma",
+   19129041.3
+  ],
+  [
+   "geant4_vmc",
+   "TG4StepManager::CurrentVolID",
+   18979761.4
+  ],
+  [
+   "Geant4",
+   "G4NavigationHistory::G4NavigationHistory",
+   18483075.2
+  ],
+  [
+   "ROOT",
+   "long long TMath::BinarySearch<double>",
+   18465789.9
+  ],
+  [
+   "Geant4",
+   "G4Transportation::PostStepDoIt",
+   18286623.4
+  ],
+  [
+   "geant4_vmc",
+   "TG4CachedMagneticField::GetFieldValue",
+   17759626.3
+  ],
+  [
+   "O2",
+   "o2::field::MagneticWrapperChebyshev::findSolenoidSegment",
+   17310178.5
+  ],
+  [
+   "ROOT",
+   "TObjArray::GetAbsLast",
+   17298246.0
+  ],
+  [
+   "ROOT",
+   "TObject::SetBit",
+   16746252.0
+  ],
+  [
+   "Geant4",
+   "G4VEnergyLossProcess::AlongStepDoIt",
+   16458728.6
+  ],
+  [
+   "Geant4",
+   "G4ChordFinderDelegate<G4IntegrationDriver<G4MagIntegratorStepper> >::FindNextChord",
+   16431712.4
+  ],
+  [
+   "ROOT",
+   "TGeoBBox::DistFromOutside",
+   16308680.4
+  ],
+  [
+   "ROOT",
+   "TGeoScaledShape::DistFromInside",
+   15723936.9
+  ]
+ ]
+}

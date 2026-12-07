@@ -1,4 +1,4 @@
-<title>Flatsim FV0 Report</title>
+<title>Flatsim Layer Report</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -49,14 +49,15 @@ svg .muted { fill: var(--muted); }
 
 <main>
 <header style="display:flex;flex-direction:column;gap:.6rem">
-  <span class="eyebrow">Flatsim · FV0 pilot · status 2026-12-06</span>
+  <span class="eyebrow">Flatsim · FV0 pilot and EMCAL · status 2026-12-07</span>
   <h1>What does each layer of the simulation stack cost?</h1>
-  <p class="lead">This report follows one experiment. We take the full source of a real simulation (ALICE O2 FV0 with Geant4 through VMC), build it from source with only CMake and GCC, and measure the cost of each layer. Then we remove the layers one at a time. Each step must keep the physics equal.</p>
+  <p class="lead">This report follows one experiment. We take the full source of a real simulation (ALICE O2 FV0 with Geant4 through VMC), build it from source with only CMake and GCC, and measure the cost of each layer. Then we remove the layers one at a time. Each step must keep the physics equal. The second detector, EMCAL, makes electromagnetic showers and many hits; its section follows the FV0 sections.</p>
 </header>
 
 <section>
   <span class="eyebrow">Result so far</span>
   <p><b>Baseline 23.84 ± 0.65 → 8.43 ± 0.18 CPU ms per event (−64.7 %)</b>, measured in one interleaved series. The fast variant is T1 + T2 (target ISA, LTO, no interposition, static Geant4, VMC, geant4_vmc and O2), VecGeom navigation (T5b), flat output (T6) and a faster evaluation of the field map (T8). It passes the physics gate against the baseline (smallest p 0.20). In the same series, T1 + T2 + T5b alone gives 10.53 ± 0.20 ms (−55.8 %). T7a (no VMC per event) then removes 1.3 % of the instructions, with hits bit-identical, and confirms that the VMC and FairRoot layers are cheap. The text below describes the baseline profile; the transformations section describes each step.</p>
+  <p><b>EMCAL: baseline 378.0 ± 3.0 → 202.8 ± 0.7 CPU ms per event (−46.4 %)</b> with T1 + T2, Geant4 native navigation (T5a) and native Geant4 user actions (T7a). For EMCAL, the FairRoot dispatch costs 15–20 % of all instructions, and T7a alone removes 26 % of the time. So the cost of an organizational layer depends on the detector. On the way, the gate found a geant4_vmc bug that put 25 % of the EMCAL hits into the wrong tower.</p>
   <h2>The organizational layers are cheap. Two implementation choices are expensive.</h2>
   <div class="kv">
     <div><b>23.3 ms</b><span>per event (± 0.16), fixed cost 1.9 s</span></div>
@@ -182,7 +183,47 @@ svg .muted { fill: var(--muted); }
 </section>
 
 <section>
-  <span class="eyebrow">Figure 1</span>
+  <span class="eyebrow">Second detector</span>
+  <h2>EMCAL: many sensitive copies make the FairRoot dispatch expensive</h2>
+  <p>Benchmark: modules CAVE, PIPE and EMC, nominal 5 kG field, 5 photons per event, p 1–5 GeV/c, |η| &lt; 0.6, φ 90°–180°. Each photon makes a shower in the lead and scintillator layers. One event costs about 25 times one FV0 event, so a run has 50 events (about 20 s, as an FV0 run). The EMCAL source is imported from the same O2 tag. Three uses of other packages were removed: the CCDB access for the misalignment, an AliEn include, and <code>boost::irange</code> (now <code>std::views::iota</code>). <code>fv0sim</code> is now <code>flatsim</code> with the O2 option <code>-m</code>; the FV0 output stays bit-identical.</p>
+  <div class="box"><table>
+    <tr><th>Variant (series 2, 5 × 50 events)</th><th class="num">CPU ms / event</th><th class="num">vs baseline</th><th class="num">Instr. / event</th><th>Gate</th></tr>
+    <tr><td>Baseline: shared libraries, TGeo navigation</td><td class="num">378.0 ± 3.0</td><td class="num">–</td><td class="num">3.25 G</td><td>reference</td></tr>
+    <tr><td>T1 + T2b: target ISA, LTO, static link</td><td class="num">330.6 ± 5.3</td><td class="num">−12.5 %</td><td class="num">2.93 G</td><td class="pass">pass (min p 0.024)</td></tr>
+    <tr><td>+ T5a: Geant4 native navigation</td><td class="num">275.1 ± 1.7</td><td class="num">−27.2 %</td><td class="num">2.51 G</td><td class="pass">pass (min p 0.023)</td></tr>
+    <tr><td>+ T5b: VecGeom navigation (instead of T5a)</td><td class="num">356.8 ± 3.4</td><td class="num">−5.6 %</td><td class="num">3.08 G</td><td class="pass">pass (min p 0.010)</td></tr>
+    <tr><td>T5a + T6 + T8 + T7a: native user actions</td><td class="num">202.8 ± 0.7</td><td class="num">−46.4 %</td><td class="num">1.76 G</td><td class="pass">pass (min p 0.017)</td></tr>
+    <tr><td>T5b + T6 + T8 + T7a</td><td class="num">275.6 ± 2.7</td><td class="num">−27.1 %</td><td class="num">2.35 G</td><td class="pass">pass (min p 0.012)</td></tr>
+  </table></div>
+  <p class="cap">Instructions per event: callgrind, (12 events − 2 events) / 10. Series 1 measured T6 and T8 with VecGeom: T6 changes 352.3 → 368.9 ms and T8 368.9 → 351.8 ms. Both effects are inside 3 standard errors; EMCAL writes few hits per event, and the field map is 3 % of the instructions.</p>
+
+  <h3>The layers: FV0 and EMCAL</h3>
+  <div class="box"><table>
+    <tr><th>Layer, share of the baseline instructions</th><th class="num">FV0</th><th class="num">EMCAL</th></tr>
+    <tr><td>Geant4 (physics, stepping, transport)</td><td class="num">12.5 %</td><td class="num">33.2 %</td></tr>
+    <tr><td>ROOT (TGeo navigation)</td><td class="num">49.6 %</td><td class="num">21.2 %</td></tr>
+    <tr><td>FairRoot (<code>FairMCApplication::Stepping</code>)</td><td class="num">0.11 %</td><td class="num">15.5 %</td></tr>
+    <tr><td>geant4_vmc (g4root navigator, step manager, special models)</td><td class="num">2.0 %</td><td class="num">15.4 %</td></tr>
+    <tr><td>O2 (detector code, field map)</td><td class="num">24.5 %</td><td class="num">6.9 %</td></tr>
+    <tr><td>libm, libc, libstdc++</td><td class="num">8.6 %</td><td class="num">5.1 %</td></tr>
+    <tr><td>PLT stubs</td><td class="num">2.7 %</td><td class="num">2.8 %</td></tr>
+    <tr><td>VMC</td><td class="num">≈ 0</td><td class="num">≈ 0</td></tr>
+    <tr><td>Instructions per event</td><td class="num">203 M</td><td class="num">3.25 G</td></tr>
+  </table></div>
+  <p><b>FairRoot.</b> For every step, <code>FairMCApplication::Stepping</code> looks up the volume ID in a multimap and then walks through all registered copies of that volume, and calls <code>upper_bound</code> again for each copy. EMCAL registers all its volumes as sensitive, and some have hundreds of copies (288 modules in a supermodule). The walk costs 502 M instructions per event, plus 63 M in <code>std::_Rb_tree_increment</code>. FV0 has few copies, so the same code costs 0.2 M there. The layer is thin; one data structure in it is expensive.</p>
+  <p><b>T7a.</b> The native stepping finds the detector of a step with one array lookup by the Geant4 logical volume. With Geant4 navigation, T7a removes 627 M instructions per event (2.39 G → 1.76 G, same binary, VMC path against native path) and 26 % of the time. FairRoot goes to 0, geant4_vmc from 190 M to 84 M (the special cuts processes and the <code>SpecialUrbanMsc</code> model stay; they are Geant4 processes). For FV0, the same change removed 1.3 %. EMCAL needs the same template change as FV0: <code>Detector::processStep&lt;MC&gt;</code> in <code>EMCALSimulation/DetectorStep.h</code>, with the VMC volume ID as a parameter. Proof as for FV0: in one binary, a 4.7 M-step trace and the hits are bit-identical between the VMC path and the native path, with TGeo, Geant4 and VecGeom navigation.</p>
+  <p><b>Navigation.</b> For EMCAL, Geant4 native navigation is faster than VecGeom (275 against 357 ms), which is the opposite of FV0. EMCAL is deep: a lead tile is 7 levels below the world. The O2 adapter converts each VecGeom navigation state into a Geant4 touchable history (<code>historyFromState</code>, 6 %), and VecGeom recomputes the transformation of the state from its levels (<code>NavStateTuple::TopMatrixImpl</code>, 7 %). VecGeom itself prints that its index navigation state is better for this geometry than the tuple state of this build. That is an open item.</p>
+
+  <h3>Finding: a geant4_vmc bug in the tower number</h3>
+  <p>The first series failed the gate for Geant4 navigation: the showers spread over more cells (15.2 instead of 11.5 cells above 100 MeV). <code>simdump</code> now also writes the tower in the direction of the hit position, from the EMCAL geometry parameters. With TGeo, the two agree for 88.5 % of the hits (the rest are hits near a tower edge). With Geant4 navigation, they agreed for only 67 %; the tower φ index inside the 2 × 2 module was wrong in 25 % of the hits.</p>
+  <p>The cause: VGM converts the EMCAL division (<code>Gsdvn</code>) into a Geant4 replica. A replica is one physical volume for all its copies. Its copy number is the copy that the navigator set last, often not the copy of the current position. <code>TG4StepManager::CurrentVolOffID</code> reads this copy number. The fix reads the replica number from the touchable at that level. After the fix, the agreement is 89.9 %, as with TGeo. TGeo and VecGeom navigation have no replicas: their output is bit-identical before and after the fix. A second fix is in the native actions: VGM makes reflected copies of logical volumes, and the native code must find them by the VMC volume name, as geant4_vmc does.</p>
+
+  <h3>Gate for EMCAL: the cells that the readout sees</h3>
+  <p>After the fix, Geant4 and VecGeom navigation still give 2.7 fewer cells per event than TGeo (67.4 against 70.0). Only cells below 5 MeV change. The number of cells above 5, 15 and 50 MeV, the energy per event and the maximum cell energy are equal (p &gt; 0.13). The electronics noise is 12 MeV per cell. Thus the EMCAL gate compares the cells above 12 MeV: per event the number of cells, their energy and the maximum; per cell the energy, time, z, φ and supermodule. The hit-level tests and the number of stored tracks stay in the output as diagnostics. This gate still finds the tower bug (it fails the first series: cell count, maximum and cell energy). Which navigation is right below 5 MeV is not known.</p>
+</section>
+
+<section>
+  <span class="eyebrow">Figure 1 (FV0)</span>
   <h2>Cost per event, by layer</h2>
   <div class="box">
     <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="Bar chart of the share of instructions per event for each layer">
@@ -287,10 +328,10 @@ svg .muted { fill: var(--muted); }
     <tr><td>T5b</td><td>VecGeom navigation</td><td>Done: −44.6 % vs TGeo</td></tr>
     <tr><td>T5c</td><td>Compile-time geometry</td><td>Open</td></tr>
     <tr><td>T6</td><td>Flat hit output, no ROOT I/O per event</td><td>Done: no time change, hits bit-identical</td></tr>
-    <tr><td>T7a</td><td>No VMC, geant4_vmc or FairRoot dispatch per event; native Geant4 user actions</td><td>Done: −1.3 % instructions, time within the noise, hits bit-identical in the same binary</td></tr>
+    <tr><td>T7a</td><td>No VMC, geant4_vmc or FairRoot dispatch per event; native Geant4 user actions</td><td>Done: FV0 −1.3 % instructions, time within the noise; EMCAL −26 % time. Hits bit-identical in the same binary</td></tr>
     <tr><td>T7b</td><td>Geant4 configuration without geant4_vmc at start-up</td><td>Open: per event only the special cuts (0.2 %); removes geant4_vmc and VGM from the binary</td></tr>
     <tr><td>T8</td><td>Field map: term sums, rotation without atan2, piece cache</td><td>Done: −17.1 %, −35 % instructions</td></tr>
   </table></div>
-  <p>FV0 makes few hits. EMCAL and ITS2 make many, so the per-hit layers (T3, T4, T6) can cost more there. That is why the plan continues with these detectors. For FV0, the remaining cost per event is Geant4 physics and stepping (32 %), the field map (30 %) and VecGeom navigation (21 %).</p>
+  <p>FV0 makes few hits. EMCAL and ITS2 make many, so the per-hit layers (T3, T4, T6) can cost more there. EMCAL confirmed this for the FairRoot dispatch (see its section); ITS2 is next. For FV0, the remaining cost per event is Geant4 physics and stepping (32 %), the field map (30 %) and VecGeom navigation (21 %).</p>
 </section>
 </main>
