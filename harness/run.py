@@ -148,6 +148,8 @@ def main():
                     help="field in kG; change it only to test the power of the physics gate")
     ap.add_argument("--key-values", default="",
                     help="more --configKeyValues; use it only to test the power of the physics gate")
+    ap.add_argument("--env", action="append", default=[],
+                    help="KEY=VALUE for the environment of the program, for example FLATSIM_NATIVE_OFF=1")
     ap.add_argument("--out", default=os.path.join(HERE, "..", "results"))
     args = ap.parse_args()
 
@@ -158,6 +160,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     os.makedirs(phys, exist_ok=True)
     env = env_for(prefix)
+    env.update(kv.split("=", 1) for kv in args.env)
 
     rows = []
     for s in seeds(args.seeds):

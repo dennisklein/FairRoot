@@ -20,6 +20,11 @@ observed one.
 The gate passes when no observable differs significantly: every p-value
 must be above alpha / (number of tests) (Bonferroni correction).
 
+EMCAL: the gate compares the cells as the readout sees them (energy per
+cell and event, above the electronics noise). The hit-level tests and the
+number of stored tracks are diagnostics: they depend on cells far below
+the noise.
+
 Usage: compare.py <reference-dir> <candidate-dir> [--alpha 0.01] [--json out.json]
 """
 import argparse
@@ -213,6 +218,34 @@ def emcal_supermodule(cell):
     return 12 + (cell - 12288) // 768
 
 
+def emcal_cells(hits, threshold):
+    """EMCAL cells per event: the sum of the hit energies, the energy-weighted time and
+    position, for the cells above the threshold."""
+    acc = {}
+    for h in hits:
+        k = (h["key"], int(h["cell"]))
+        a = acc.setdefault(k, [0.0, 0.0, 0.0, 0.0, 0.0])
+        e = h["edep"]
+        a[0] += e
+        a[1] += e * h["t"]
+        a[2] += e * h["z"]
+        a[3] += e * h["x"]
+        a[4] += e * h["y"]
+    cells = []
+    for (key, cell), (e, et, ez, ex, ey) in sorted(acc.items()):
+        if e > threshold:
+            cells.append({"key": key, "cell": cell, "e": e, "t": et / e, "z": ez / e,
+                          "phi": math.atan2(ey, ex), "sm": emcal_supermodule(cell)})
+    return cells
+
+
+def cells_by_event(cells):
+    by = {}
+    for c in cells:
+        by.setdefault(c["key"], []).append(c)
+    return by
+
+
 def counts(rows, key):
     c = {}
     for r in rows:
@@ -235,6 +268,8 @@ def main():
     ap.add_argument("candidate")
     ap.add_argument("--alpha", type=float, default=0.01)
     ap.add_argument("--permutations", type=int, default=4000)
+    ap.add_argument("--emc-cell-threshold", type=float, default=0.012,
+                    help="EMCAL cell energy in GeV above which the gate compares cells (the electronics noise)")
     ap.add_argument("--json")
     args = ap.parse_args()
     rng = np.random.default_rng(12345)
@@ -244,7 +279,7 @@ def main():
     ref_m, can_m = read(args.reference, "emchits", True), read(args.candidate, "emchits", True)
     tests = []
 
-    def hit_tests(prefix, ref, can, ks_keys, cat_keys):
+    def hit_tests(prefix, ref, can, ks_keys, cat_keys, gate=True):
         is_ref, hit_event = event_index(ref_e, can_e, ref, can)
         for key in ks_keys:
             sel = np.array([r[key] is not None for r in ref + can])
@@ -252,22 +287,38 @@ def main():
             b = [r[key] for r in can if r[key] is not None]
             d, p = perm_ks(np.array(a + b), hit_event[sel], is_ref, args.permutations, rng)
             tests.append({"observable": f"{prefix}.{key}", "test": "KS perm", "stat": d, "p": p,
-                          "ref_mean": mean_err(a), "cand_mean": mean_err(b)})
+                          "ref_mean": mean_err(a), "cand_mean": mean_err(b), "gate": gate})
         for key in cat_keys:
             cats = np.array([int(r[key]) for r in ref + can])
             chi2, ndf, p = perm_chi2(cats, hit_event, is_ref, args.permutations, rng)
-            tests.append({"observable": f"{prefix}.{key}", "test": f"chi2 perm/ndf={ndf}", "stat": chi2, "p": p})
+            tests.append({"observable": f"{prefix}.{key}", "test": f"chi2 perm/ndf={ndf}", "stat": chi2, "p": p,
+                          "gate": gate})
 
+    # EMCAL: the gate compares what the readout sees, the energy per cell
+    # above the noise. The hits (one per cell and shower parent, any energy)
+    # and the number of stored tracks depend on cells far below the noise;
+    # their tests are diagnostics and do not decide the gate.
+    emc = bool(ref_m or can_m)
     event_keys = ["ntracks", "nrefs"]
     if ref_h or can_h:
         event_keys = ["nhits", "edep"] + event_keys
-    if ref_m or can_m:
+    if emc:
         event_keys += ["emc_nhits", "emc_edep"]
+        ref_c, can_c = emcal_cells(ref_m, args.emc_cell_threshold), emcal_cells(can_m, args.emc_cell_threshold)
+        for rows, cells in ((ref_e, ref_c), (can_e, can_c)):
+            by_event = cells_by_event(cells)
+            for r in rows:
+                c = by_event.get(r["key"], [])
+                r["emc_ncells"] = len(c)
+                r["emc_ecells"] = sum(x["e"] for x in c)
+                r["emc_emax"] = max((x["e"] for x in c), default=0.0)
+        event_keys += ["emc_ncells", "emc_ecells", "emc_emax"]
     for key in event_keys:
         a, b = [r[key] for r in ref_e], [r[key] for r in can_e]
         d, p = ks_2samp(a, b)
         tests.append({"observable": f"event.{key}", "test": "KS", "stat": d, "p": p,
-                      "ref_mean": mean_err(a), "cand_mean": mean_err(b)})
+                      "ref_mean": mean_err(a), "cand_mean": mean_err(b),
+                      "gate": not (emc and key in ("ntracks", "emc_nhits"))})
 
     # FV0
     if ref_h or can_h:
@@ -283,20 +334,23 @@ def main():
         for r in ref_m + can_m:
             r["phi"] = math.atan2(r["y"], r["x"])
             r["sm"] = emcal_supermodule(int(r["cell"]))
-        hit_tests("emc", ref_m, can_m, ["edep", "t", "z", "phi", "e0"], ["sm", "cell", "primary"])
+        hit_tests("emc", ref_m, can_m, ["edep", "t", "z", "phi", "e0"], ["sm", "primary"], gate=False)
+        hit_tests("emccell", ref_c, can_c, ["e", "t", "z", "phi"], ["sm"])
 
-    threshold = args.alpha / len(tests)
-    passed = all(t["p"] > threshold for t in tests)
+    gating = [t for t in tests if t["gate"]]
+    threshold = args.alpha / len(gating)
+    passed = all(t["p"] > threshold for t in gating)
     print(f"reference: {len(ref_e)} events, {len(ref_h)} FV0 hits, {len(ref_m)} EMCAL hits; "
           f"candidate: {len(can_e)} events, {len(can_h)} FV0 hits, {len(can_m)} EMCAL hits")
     print(f"{'observable':16s} {'test':14s} {'stat':>10s} {'p':>9s}  ref mean / cand mean")
     for t in tests:
-        flag = "" if t["p"] > threshold else "  <-- FAIL"
+        flag = "" if t["p"] > threshold else ("  <-- FAIL" if t["gate"] else "  (diagnostic)")
         means = ""
         if "ref_mean" in t:
             means = f"  {t['ref_mean'][0]:.5g}±{t['ref_mean'][1]:.2g} / {t['cand_mean'][0]:.5g}±{t['cand_mean'][1]:.2g}"
         print(f"{t['observable']:16s} {t['test']:14s} {t['stat']:10.4g} {t['p']:9.3g}{means}{flag}")
-    print(f"gate: {'PASS' if passed else 'FAIL'} (pass needs every p > {threshold:.2g})")
+    print(f"gate: {'PASS' if passed else 'FAIL'} (pass needs every p > {threshold:.2g}; "
+          f"{len(gating)} of {len(tests)} tests decide)")
     if args.json:
         with open(args.json, "w") as f:
             json.dump({"passed": passed, "threshold": threshold, "tests": tests}, f, indent=1)
