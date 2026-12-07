@@ -281,7 +281,7 @@ struct StepView {
     G4VPhysicalVolume* pv = volume();
     copyNo = pv->GetCopyNo() + kCopyNoOffset;
     if (pv->IsParameterised() || pv->IsReplicated()) {
-      copyNo += kDivisionCopyNoOffset;
+      copyNo = touchable()->GetReplicaNumber(0) + kCopyNoOffset + kDivisionCopyNoOffset;
     }
     return volumeId(pv->GetLogicalVolume());
   }
@@ -324,7 +324,8 @@ struct StepView {
     if (mother) {
       copyNo = mother->GetCopyNo() + kCopyNoOffset;
       if (mother->IsParameterised() || mother->IsReplicated()) {
-        copyNo += kDivisionCopyNoOffset;
+        // TG4StepManager: the copy is the replica number of the touchable.
+        copyNo = t->GetReplicaNumber(off) + kCopyNoOffset + kDivisionCopyNoOffset;
       }
       return volumeId(mother->GetLogicalVolume());
     }
@@ -1079,7 +1080,9 @@ inline Installation* install(FairRunSim* run, o2::emcal::Detector* emc, o2::fv0:
     if (id >= int(e.sensitive.size())) {
       e.sensitive.resize(id + 1, Engine::kNone);
     }
-    auto it = owners.find(lv->GetName());
+    // TG4SDServices maps volume IDs by the user volume name, without the
+    // suffix of the reflected copies that the conversion to Geant4 creates.
+    auto it = owners.find(TG4GeometryServices::Instance()->UserVolumeName(lv).data());
     if (it != owners.end()) {
       e.sensitive[id] = it->second;
       ++nsens[it->second];

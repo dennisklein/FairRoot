@@ -47,11 +47,13 @@ def main():
     seed_list = harness.seeds(args.seeds)
 
     for label, _ in builds:
-        for sub in ("work", "physics"):
+        for sub in ("work", "work-fixed", "physics"):
             os.makedirs(os.path.join(args.out, label, sub), exist_ok=True)
 
     def one(label, prefix, seed, events):
-        work = os.path.join(args.out, label, "work")
+        # The 1-event runs for the fixed cost write to their own directory, so
+        # that they do not overwrite the output of the full run of that seed.
+        work = os.path.join(args.out, label, "work" if events > 1 else "work-fixed")
         return harness.run_one(os.path.abspath(prefix), envs[label], work, seed, events,
                                False, harness.FIELD_KG, extra[label], args.bench)
 

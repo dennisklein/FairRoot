@@ -13,6 +13,7 @@
 // type names and the element sizes in the file header.
 
 #include <DataFormatsFV0/Hit.h>
+#include <EMCALBase/Geometry.h>
 #include <EMCALBase/Hit.h>
 #include <SimulationDataFormat/MCTrack.h>
 #include <SimulationDataFormat/TrackReference.h>
@@ -41,6 +42,17 @@ struct Writer {
   std::FILE* fc = nullptr;
   std::FILE* fe = nullptr;
   bool emc;
+  const o2::emcal::Geometry* geometry = nullptr;
+
+  int positionCell(double x, double y, double z) const
+  {
+    try {
+      const double r = std::hypot(x, y);
+      return geometry->GetAbsCellIdFromEtaPhi(std::asinh(z / r), std::atan2(y, x));
+    } catch (...) {
+      return -1;
+    }
+  }
 
   Writer(const std::string& prefix, bool withEmc) : emc(withEmc)
   {
@@ -52,7 +64,11 @@ struct Writer {
     if (emc) {
       // EMCAL: one hit per tower and shower parent (the track that entered EMCAL).
       fc = std::fopen((prefix + ".emchits.csv").c_str(), "w");
-      std::fprintf(fc, "event,cell,x,y,z,t,edep,e0,primary\n");
+      // poscell: the tower in the direction of the hit position, from the
+      // EMCAL geometry parameters; a check of the tower that the
+      // simulation derives from the volume copy numbers.
+      std::fprintf(fc, "event,cell,x,y,z,t,edep,e0,primary,poscell\n");
+      geometry = o2::emcal::Geometry::GetInstance("EMCAL_COMPLETE12SMV1_DCAL_8SM", "Geant4", "EMCAL");
       std::fprintf(fe, "event,nhits,edep,ntracks,nrefs,emc_nhits,emc_edep\n");
     } else {
       std::fprintf(fe, "event,nhits,edep,ntracks,nrefs\n");
@@ -108,9 +124,9 @@ struct Writer {
     double emcEdep = 0;
     for (auto const& h : emcHits) {
       emcEdep += h.GetEnergyLoss();
-      std::fprintf(fc, "%lld,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%d\n", ev, h.GetDetectorID(),
+      std::fprintf(fc, "%lld,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%d,%d\n", ev, h.GetDetectorID(),
                    h.GetX(), h.GetY(), h.GetZ(), h.GetTime(), h.GetEnergyLoss(), h.GetInitialEnergy(),
-                   isPrimary(tracks, h.GetTrackID()));
+                   isPrimary(tracks, h.GetTrackID()), positionCell(h.GetX(), h.GetY(), h.GetZ()));
     }
     std::fprintf(fe, "%lld,%zu,%.9g,%zu,%zu,%zu,%.9g\n", ev, hits.size(), edep, tracks.size(),
                  refs ? refs->size() : 0, emcHits.size(), emcEdep);
